@@ -1,35 +1,35 @@
-# Execution Graph Topology Projection
+# 执行图拓扑投影
 
-`orchestration/graph` provides a bounded, read-only canonical representation for comparing execution topology. It does not execute nodes, authorize effects, persist state, or restore checkpoints.
+`orchestration/graph` 提供一种有界、只读的规范化表示，用于比较执行拓扑。它不执行节点、不授权 effect、不持久化状态，也不恢复 checkpoint。
 
-## Definition and compilation
+## 定义与编译
 
-A graph definition contains `GraphID`, `Version`, and nodes. Each node has an `ID` and optional `DependsOn` identifiers. `graph.Compile` trims identity and node references, sorts nodes and dependency identifiers, removes repeated dependency declarations, rejects invalid edges and cycles, then returns a deterministic topological order and `sha256:` topology digest.
+图定义包含 `GraphID`、`Version` 和若干节点。每个节点有一个 `ID` 以及可选的 `DependsOn` 标识符。`graph.Compile` 会裁剪 identity 与节点引用、对节点和依赖标识符排序、去除重复的依赖声明、拒绝非法边与环，然后返回确定性的拓扑顺序和 `sha256:` 拓扑摘要。
 
-The v1 limits are 128 UTF-8 bytes for graph and node identifiers, 32 bytes for version, 1,024 nodes, 8,192 unique dependency edges, and 1 MiB for canonical JSON. Compilation returns a typed `*graph.ValidationError`; invalid input returns no partial `graph.Compiled` value. Stable error codes distinguish missing identity/node/dependency, overlong identifiers, duplicate nodes, missing dependency targets, cycles, and each structural limit.
+v1 的限制为：图和节点标识符 128 个 UTF-8 字节、version 32 字节、1,024 个节点、8,192 条唯一依赖边、规范化 JSON 1 MiB。编译会返回带类型的 `*graph.ValidationError`；非法输入不会返回部分的 `graph.Compiled` 值。稳定的错误码可区分缺失 identity/节点/依赖、标识符过长、重复节点、缺失依赖目标、环，以及每一项结构性限制。
 
-When several nodes are ready at once, the projection uses node identifier order as a deterministic tie-break. This ordering describes the canonical topology only; it is not a global execution or event order across independently running sources.
+当多个节点同时就绪时，投影使用节点标识符顺序作为确定性的平局裁决。该顺序只描述规范化拓扑；它不是跨各自独立运行的 source 的全局执行顺序或事件顺序。
 
-## Owner projections
+## Owner 投影
 
-- `(*workflow.Engine).ProjectExecutionGraph` validates and expands the definition using that engine's existing workflow capabilities, then projects workflow step dependencies. Workflow still owns conditions, retries, timeouts, step execution, continuation and terminal outcomes.
-- `teams.ProjectExecutionGraph` maps `serial` task input order to a dependency chain; `parallel` and `vote` map to independent nodes. Teams still owns dispatch, voting, aggregation, failure policy and continuation.
-- `composer.ProjectChildExecutionGraph` maps one child dispatch to one node. It does not infer siblings or claim a complete parent fanout graph. Composer/scheduler still own child attempts and terminal commits.
+- `(*workflow.Engine).ProjectExecutionGraph` 使用该 engine 既有的 workflow 能力校验并展开定义，然后投影 workflow 步骤依赖。Workflow 仍然负责条件、重试、超时、步骤执行、续跑与终态结果。
+- `teams.ProjectExecutionGraph` 将 `serial` 任务输入顺序映射为依赖链；`parallel` 与 `vote` 映射为独立节点。Teams 仍然负责派发、投票、聚合、失败策略与续跑。
+- `composer.ProjectChildExecutionGraph` 将一次 child 派发映射为一个节点。它不推断兄弟节点，也不声称给出完整的父级扇出图。Composer/scheduler 仍然负责 child 尝试与终态提交。
 
-Equivalent graph IDs, versions, node IDs and edges yield equal topology identities across supported projections. A child-only projection cannot compare equal to a multi-node parent graph unless the topology itself is a single node.
+等价的图 ID、版本、节点 ID 和边在所支持的投影之间会得到相等的拓扑 identity。仅含单个 child 的投影不能与多节点的父图判定相等，除非该拓扑本身就是一个单节点。
 
-## Digest and restore boundary
+## 摘要与恢复边界
 
-`Identity.TopologyDigest` covers only graph ID, version, node IDs and dependency edges. Task payloads, retry/timeout policy, strategy policy, authority, write scope, effect namespace and callbacks are deliberately excluded. A matching topology digest is comparison evidence, not authorization, plan integrity, or restore eligibility.
+`Identity.TopologyDigest` 只覆盖图 ID、版本、节点 ID 和依赖边。任务 payload、重试/超时策略、strategy 策略、权限、写入范围、effect 命名空间与回调都被刻意排除在外。拓扑摘要匹配只是比较证据，不等于授权、计划完整性或恢复资格。
 
-Keep each owner's existing plan and checkpoint digest for execution-state binding. In particular, do not copy `TopologyDigest` into workflow/team/child continuation requests or source bindings. The new projection API is additive and does not rewrite persisted checkpoints.
+请保留每个 owner 既有的 plan 与 checkpoint 摘要，用于绑定执行状态。尤其不要把 `TopologyDigest` 复制到 workflow/team/child 的续跑请求或 source 绑定中。新的投影 API 是增量式的，不会重写已持久化的 checkpoint。
 
-## Configuration and diagnostics
+## 配置与诊断
 
-This contract adds no environment/file configuration, hot-update keys, QueryRuns fields, RuntimeRecorder payload fields or diagnostic events. Projection errors are returned to the caller as typed API errors; diagnostic write ownership remains with the existing owner and `observability/event.RuntimeRecorder`.
+该契约不新增环境/文件配置、热更新键、QueryRuns 字段、RuntimeRecorder payload 字段或诊断事件。投影错误以带类型的 API 错误返回给调用方；诊断写入归属仍属于既有 owner 与 `observability/event.RuntimeRecorder`。
 
-## Offline example
+## 离线示例
 
-Run `go test ./examples/execution-graph -run TestOfflineExampleEmitsContractMarkers -count=1` to verify workflow/team serial and parallel parity, single-child scope, and digest separation. The example only compiles projections; it does not run a workflow, team, child, scheduler, model or tool.
+运行 `go test ./examples/execution-graph -run TestOfflineExampleEmitsContractMarkers -count=1` 以验证 workflow/team 串行与并行的一致性、single-child 范围以及摘要分离。该示例只编译投影；它不会运行 workflow、team、child、scheduler、model 或 tool。
 
-Rollback requires only stopping calls to the additive projection APIs. No configuration or persistence migration is required.
+回滚只需停止对增量投影 API 的调用。无需进行配置或持久化迁移。

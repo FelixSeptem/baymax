@@ -1,4 +1,4 @@
-# Action Capability Audit Owner Map
+# Action 能力审计 owner 地图
 
 本文件固定 `action_capability_audit.v1` 的 source-of-truth 边界。审计层只消费这些 owner 已经准入、归一化的 bounded snapshot；不复制运行时状态，不执行 Action，也不写入诊断事实。
 
@@ -13,7 +13,7 @@
 | 贡献与门禁 | `tool/contributioncheck`、shell/PowerShell gates | taxonomy、fixture、privacy、library-first boundary 校验 | 成为 runtime policy、registry 或业务 Outcome owner |
 | Run/Stream 语义 | 既有 Run/Stream source owners | normalized action/evidence parity projection | 创建平行终止、决策或事件状态机 |
 
-## Boundary rules
+## 边界规则
 
 - 输入版本固定为 `action_capability_audit.v1`，只接受宿主或既有准入 owner 提供的 bounded admitted snapshot。
 - v1 JSON 最多 1 MiB；case/evidence/list 各最多 64 项；string/reference/summary 最多 256 字节；timeout 不超过 24 小时，retry 不超过 10；严格拒绝重复键、未知字段、payload-like 字段与敏感内容，不截断后继续。
@@ -22,6 +22,6 @@
 - 禁止 raw payload、凭证、reasoning、完整命令输出、无界响应、动态 discovery、credential store、global queue、hosted session store 和自动补偿执行器。
 - 若未来需要运行时字段或执行策略，必须另起 OpenSpec change，并重新确认 additive + nullable + default 与 Run/Stream 对等约束。
 
-## Example Impact Assessment
+## 示例影响评估（Example Impact Assessment）
 
 无需示例变更（附理由）：本文件只记录 owner 边界，不改变 `examples/agent-modes` 的 runtime path、配置、expected markers 或 rollback notes。

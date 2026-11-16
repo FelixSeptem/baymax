@@ -39,31 +39,17 @@
 4. 将事件写入 `RuntimeRecorder`，按 [配置与诊断](configuration-and-diagnostics.md) 查询和脱敏。
 5. 运行对应 package test、replay 和 conformance gate。
 
-### Workflow continuation（workflow-first）
+### 工作流 continuation（workflow 优先）
 
 当 capability manifest 明确声明 workflow 的 checkpoint、跨进程 restore 和 pause reason evidence 时，宿主可以使用 source-owned workflow continuation。恢复必须绑定原 graph/version/digest、parent/run/session/causation、step dependency、预算与 effect references，并通过 atomic claim；新 Engine 继续原 graph，不重新 Run parent、不重新 enqueue，也不重跑已完成 step/effect。`input_required`、`approval_required` 和 `budget_exhausted` 的 safe point、cancel/timeout/retry 竞争以及 Run/Stream parity 必须由 workflow owner 的 source evidence 支持。team continuation 当前独立要求绑定原始策略摘要、投票参与者边界与 tie-break；只有同一 team owner 的 source evidence 和兼容 deployment profile 可支持恢复，不能从 child/workflow capability 推导。mailbox 与 planbridge resumed 仍按各自 owner evidence 独立判断；child/fanout 使用独立的 Composer child-continuation owner，不得借用另一种 owner 的 capability 或 history replay 模拟恢复。
 
 默认部署边界仍是同机单写、持久化后的顺序重开；`history.OpenOwnerStore` 让 source owner 显式绑定 journal、可选 projection ledger、deployment request 与 coordinator evidence。普通 FileStore 不宣称多写者 CAS、跨机器协调或多实例 resume claim；file coordinator 的 fenced CAS 仅声明同机 multi-instance，不能提升为 cross-machine。checkpoint/store 不可用、版本不兼容、foreign、stale、conflicting、expired 或 corrupt 时必须在副作用前 fail closed。
 
-### Child/fanout continuation（child-owner phase）
+### child/fanout continuation（child owner 阶段）
 
-Composer exposes an explicit source-owned child continuation boundary for local
-and A2A child/fanout owners. Persist a bounded `ChildContinuation` at a real
-safe point, reopen the same `ChildContinuationStore`, and call
-`ResumeChildContinuation`. The owner validates the existing scheduler
-task/attempt/lease and atomically claims the original logical child; it never
-calls `SpawnChild`, re-enqueues, starts a new parent, or treats callback
-history as restore material. MemoryStore is process-local; FileStore is
-same-host, single-writer sequential reopen only. Duplicate terminal claims
-return the retained projection, while lease loss, stale/foreign/expired/
-corrupt records, store failure and in-progress claims fail closed.
+Composer 为 local 与 A2A 的 child/fanout owner 暴露显式的 source-owned child continuation 边界。在真实 safe point 持久化有界 `ChildContinuation`，重开同一个 `ChildContinuationStore`，并调用 `ResumeChildContinuation`。owner 校验既有 scheduler task/attempt/lease，并原子 claim 原始 logical child；它绝不调用 `SpawnChild`、重新 enqueue、启动新 parent，也不把 callback history 当作 restore 材料。MemoryStore 是进程内存储；FileStore 仅支持同机、单写者、顺序重开。重复的 terminal claim 返回已保留的 projection，而 lease loss、stale/foreign/expired/corrupt 记录、store 失败与 in-progress claim 一律 fail closed。
 
-`input_required`, `approval_required`, and `budget_exhausted` are independent
-child capability cells. Each requires a source producer, persisted pending
-action/consumed budget/deadline, terminal evidence and Run/Stream parity. The
-plan bridge accepts a child resume binding only when a capability manifest and
-`ChildContinuationOwner` are supplied. Team parallel/vote, mailbox host-plan
-continuation and resumed planbridge remain `unsupported_capability`.
+`input_required`、`approval_required` 与 `budget_exhausted` 是彼此独立的 child capability cell。每个都要求 source producer、已持久化的 pending action/consumed budget/deadline、terminal evidence 以及 Run/Stream parity。只有当提供 capability manifest 与 `ChildContinuationOwner` 时，plan bridge 才接受 child resume binding。team parallel/vote、mailbox host-plan continuation 与 resumed planbridge 仍为 `unsupported_capability`。
 
 ## 接入真实执行事件
 
@@ -99,7 +85,7 @@ Direct callbacks 使用既有 mapper 的 mapping-reference ID、`sequence=0` 和
 
 `types.NativeEventHistoryReader` 是只读 source-store extension。先由真实 owner 取得 `SourceRef`，查询 `Capabilities`，再用 `ReadAfter(ctx, source, confirmedCursor, limit)` 分页；page 的 events、next cursor 和 retention floor 均为 detached snapshot。不要以任意 run ID、callback EventID/TraceID 或 host sequence 替代 source/cursor。当前 source audit 如下：
 
-| Source | Event namespace / sequence | Retention / cursor | Terminal recovery / restart | Unsupported reason |
+| Source | 事件命名空间 / 序列 | 保留期 / 游标 | 终态恢复 / 重启 | 不支持的原因 |
 | --- | --- | --- | --- | --- |
 | runner | `runner.event.history.v1`；source instance 内递增 | bounded source cursor；retention floor | source owner journal；同机单写 FileStore 可重开 | 只有显式注入 runner journal 的 source instance 才支持；默认 engine 不自动创建 |
 | isolated child | `child.event.history.v1`；source instance 内递增 | bounded source cursor；retention floor | source owner journal；同机单写 FileStore 可重开 | 只有显式注入 child journal 的 source instance 才支持；默认 composer 不自动创建 |
@@ -177,16 +163,9 @@ native dynamic action resume 由原 Engine checkpoint owner 处理；Host 通用
 
 集成方必须分别判断 dispatch accepted、mailbox/scheduler lifecycle、host effect committed 和 host outbox confirmed。ack、任务 terminal、Run/Stream terminal、digest 和 replay 都不是业务 commit。恢复仅承诺 at-least-once：mailbox delivery retry、scheduler execution retry 与 host business-commit retry 不可叠加为 bridge retry。未来停用 bridge 时回到既有原生 owner 调用，并保留 pending outbox、message/task/attempt 及已提交 effect，交由宿主幂等对账。
 
-### Durable store deployment boundary
+### durable store 部署边界
 
-Every source-owned history, checkpoint, child continuation and mailbox
-capability carries `deployment_scope.v1` evidence. The only currently
-supported profile is `same_host_single_writer_sequential_reopen`; FileStore
-reopen proves persistence after an orderly handoff, not multi-writer CAS,
-cross-machine coordination, distributed cursor advancement or multi-instance
-resume claims. A foreign/stale writer, missing fence, unavailable owner or
-unsupported request is rejected before publish, claim, restore or replay and
-must not fall back to a fresh Run, enqueue or latest cursor.
-# Host execution plan bridge
+每个 source-owned history、checkpoint、child continuation 与 mailbox 能力都携带 `deployment_scope.v1` evidence。当前唯一支持的 profile 是 `same_host_single_writer_sequential_reopen`；FileStore 重开只证明有序交接后的持久化，不证明 multi-writer CAS、跨机器协调、分布式 cursor 推进或多实例 resume claim。foreign/stale writer、缺失 fence、不可用 owner 或不支持的请求都会在 publish、claim、restore 或 replay 之前被拒绝，且不得回退为全新的 Run、enqueue 或 latest cursor。
+# 宿主执行计划桥接
 
-For an opt-in bounded host plan, call `planbridge.Describe`, persist or review only its reference-only `SourceFacts`, then call `Compile` with the explicitly trusted native binding and a live `Admit` callback. Invoke `Compiled.Run` or `Stream`; verify source outcome independently before any business commit. A plan digest proves descriptor/binding consistency, never business authority. See `orchestration/planbridge` and `examples/host-execution-plan`; mailbox requires an explicit manifest-approved native binding, while resumed execution and shared child queues are rejected.
+对于 opt-in 的有界 host plan，先调用 `planbridge.Describe`，只持久化或审阅其 reference-only 的 `SourceFacts`，然后使用显式受信的 native binding 和 live `Admit` callback 调用 `Compile`。调用 `Compiled.Run` 或 `Stream`；在任何业务 commit 之前独立核验 source outcome。plan digest 只证明 descriptor/binding 一致，绝不证明业务授权。参见 `orchestration/planbridge` 与 `examples/host-execution-plan`；mailbox 需要 manifest 显式批准的 native binding，而 resumed 执行与 shared child queue 会被拒绝。

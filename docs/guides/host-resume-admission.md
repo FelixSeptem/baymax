@@ -1,6 +1,6 @@
 # 宿主恢复准入与重验证
 
-## Admission provenance
+## 准入来源（provenance）
 
 `HostResumeBinding.Provenance` 与 `HostResumeFacts.Provenance` 是可选的 `*HostAdmissionProvenance`，默认省略。宿主从可信暂停 execution record 加载原值，再从当前授权策略和 source 订阅事实取得新值；不得从 resume 请求、callback EventID 或 RunID 推导。
 
@@ -16,7 +16,7 @@
 
 状态：已交付（归档 164）。`host_resume_admission.v1` 的公开合同位于 `core/types/host_resume_admission.go`，source 接线位于 `core/runner/dynamic_action_resume.go`。本文说明当前 API、默认值、边界和迁移要求；历史实现与完整验证见[归档 164](../../openspec/changes/archive/164-establish-host-resume-admission-revalidation-contract/verification.md)。
 
-## Source ownership
+## Source ownership（source 归属）
 
 `Engine.ResumeDynamicAction` 已拥有 native checkpoint admission 与 Run/Stream continuation，Host 的 `run.action.resume` 经 readiness/通用 Authorizer 后委托该入口。已接收 confirm/deny/timeout 各产生一次 `run.dynamic_action.resolved`；deny/timeout 产生 canceled terminal，confirm 继续执行。通用 Host authorization 不定义暂停时的业务 plan/revision/write-scope 与当前事实的匹配合同。
 

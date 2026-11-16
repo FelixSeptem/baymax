@@ -1,4 +1,4 @@
-# External Adapter Template Index (adapter template + sandbox profile-pack + memory SPI)
+# 外部 Adapter 模板索引（adapter 模板 + sandbox profile-pack + memory SPI）
 
 更新时间：2026-03-30
 
@@ -27,7 +27,7 @@
 | P3 | Tool adapter template | `examples/templates/tool-adapter-template/main.go` | `go run ./examples/templates/tool-adapter-template` |
 | P4 | Memory adapter template | `examples/templates/memory-adapter-template/main.go` | `go run ./examples/templates/memory-adapter-template` |
 
-## Mainstream Sandbox Backend Onboarding Templates（sandbox conformance 主线）
+## 主流 Sandbox Backend onboarding 模板（sandbox conformance 主线）
 
 适用 backend（固定）：
 - `linux_nsjail`
@@ -47,14 +47,14 @@
 
 后端模板映射（onboarding skeleton）：
 
-| backend | profile-pack id | conformance suite id | Linux/macOS | Windows |
+| 后端 | profile-pack id | conformance suite id | Linux/macOS | Windows |
 | --- | --- | --- | --- | --- |
 | `linux_nsjail` | `linux_nsjail` | `sandbox-linux-nsjail-matrix` | `bash scripts/check-sandbox-adapter-conformance-contract.sh` | `pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1` |
 | `linux_bwrap` | `linux_bwrap` | `sandbox-linux-bwrap-matrix` | `bash scripts/check-sandbox-adapter-conformance-contract.sh` | `pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1` |
 | `oci_runtime` | `oci_runtime` | `sandbox-oci-runtime-matrix` | `bash scripts/check-sandbox-adapter-conformance-contract.sh` | `pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1` |
 | `windows_job` | `windows_job` | `sandbox-windows-job-matrix` | `bash scripts/check-sandbox-adapter-conformance-contract.sh` | `pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1` |
 
-manifest 片段（profile declaration + manifest snippet）：
+manifest 片段（profile 声明 + manifest 片段）：
 
 ```json
 {
@@ -76,11 +76,11 @@ manifest 片段（profile declaration + manifest snippet）：
 }
 ```
 
-## Mainstream External Sandbox Runtime Adapters（新增，sandbox-external-executor-backends）
+## 主流外部 Sandbox 运行时 Adapter（新增，sandbox-external-executor-backends）
 
 `adapter/sandboxexternal` 包把主流沙箱运行时作为 `oci_runtime` canonical profile 的变体接入既有 `SandboxExecutor` 契约。每个外部 backend 通过 `Config` 注册并校验其 canonical 映射，未配置（无 `BaseURL`/`APIKey`）时执行返回 `backend_unavailable`，由宿主按 `DefaultAction` 回退。
 
-| 外部 backend | canonical 映射 | 能力探针 | 运行命令 |
+| 外部后端 | canonical 映射 | 能力探针 | 运行命令 |
 | --- | --- | --- | --- |
 | `e2b` | `oci_runtime` | stdout_stderr_capture, session_per_call, memory_limit, pid_limit | `pwsh -File scripts/check-sandbox-external-executor-conformance.ps1` |
 | `open-sandbox` | `oci_runtime` | stdout_stderr_capture, session_per_call, readonly_root, memory_limit | `pwsh -File scripts/check-sandbox-external-executor-conformance.ps1` |
@@ -90,25 +90,25 @@ manifest 片段（profile declaration + manifest snippet）：
 - 失败分类冻结为 `launch_failed` / `capability_mismatch` / `timeout` / `oom` / `egress_denied` / `backend_unavailable`，复用既有 `sandbox-*-matrix`，不新建平行契约。
 - 云端 adapter 真实调用需 docker 起本地服务（见 `openspec/changes/introduce-mainstream-sandbox-executor-backends`）；本仓不内置生产级隔离执行器。
 
-## Redis Cross-Instance Coordination Backends（新增，redis-message-bridge-cross-instance）
+## Redis 跨实例协调 Backend（新增，redis-message-bridge-cross-instance）
 
 Redis 协调栈是「注入式 backend」而非 adapter manifest：client 由调用方持有
 （`redis.UniversalClient`），四个组件共享同一连接池与 key 前缀命名空间。
 真实 Redis 可用 docker 起本地服务：`docker run -p 6379:6379 redis`，
 集成测试读 `BAYMAX_TEST_REDIS_ADDR`，未配置时标记 `skipped-unconfigured`。
 
-| 组件 | 注入点 | 契约 | Gate |
+| 组件 | 注入点 | 契约 | 门禁 |
 | --- | --- | --- | --- |
 | `sourcecoordination.Redis` | `core/history.OwnerStoreOptions.Coordinator` 等显式注入点 | `Coordinator` / `LeaseValidator` | `scripts/check-redis-coordination-contract.ps1` |
 | `mailbox.RedisStore` | `mailbox.NewStoreWithRedisFallback("redis", ...)` | `mailbox.Store` | 同上 |
 | `runner.redisCursorStore` | `runner.WithCursorStore(...)` | `runner.CursorStore` | 同上 |
 | `instanceregistry.RedisRegistry` | 宿主路由层显式构造 | `instanceregistry.Registry` | 同上 |
 
-Offline onboarding 示例：`examples/redis-cross-instance`（miniredis 内嵌，
+离线 onboarding 示例：`examples/redis-cross-instance`（miniredis 内嵌，
 打印稳定 marker）。配置入口 `runtime.coordination.*`，详见
 `docs/redis-coordination-guide.md`。
 
-## MCP Adapter Template（P1）
+## MCP Adapter 模板（P1）
 
 最小可运行片段（`examples/templates/mcp-adapter-template/main.go`）展示：
 - `mcp/stdio` 客户端接入；
@@ -120,7 +120,7 @@ Offline onboarding 示例：`examples/redis-cross-instance`（miniredis 内嵌�
 - 生产接入时需要补齐：鉴权、重试预算、连接生命周期、告警与审计。
 - 适配层不应穿透 `core/runner` 内部状态机语义。
 
-## Model Adapter Template（P2）
+## Model Adapter 模板（P2）
 
 最小可运行片段（`examples/templates/model-adapter-template/main.go`）展示：
 - 实现 `types.ModelClient`（`Generate/Stream`）；
@@ -134,7 +134,7 @@ Offline onboarding 示例：`examples/redis-cross-instance`（miniredis 内嵌�
 - 未实现 capability discovery 时，runner 会在 provider invocation 前返回 `capability_discovery_unavailable`，并指出缺少 `ModelCapabilityDiscovery`、`ProviderName` 和 `DiscoverCapabilities`。
 - 生产接入需补齐错误分类与真实 capability discovery；显式静态 adapter 仅适用于调用方能够承担声明责任的本地或测试模型。
 
-## Tool Adapter Template（P3）
+## Tool Adapter 模板（P3）
 
 最小可运行片段（`examples/templates/tool-adapter-template/main.go`）展示：
 - 实现 `types.Tool`；
@@ -152,7 +152,7 @@ Offline onboarding 示例：`examples/redis-cross-instance`（miniredis 内嵌�
 - API 参考入口：`docs/api-reference-d1.md`
 - 运行时配置与诊断：`docs/runtime-config-diagnostics.md`
 
-## Manifest Template Guidance（manifest contract 主线）
+## Manifest 模板指引（manifest contract 主线）
 
 在 manifest contract 主线下，脚手架模板默认生成 `adapter-manifest.json`，字段包含：
 - `type`
@@ -170,7 +170,7 @@ Offline onboarding 示例：`examples/redis-cross-instance`（miniredis 内嵌�
 - `optional` 能力缺失允许降级，但必须输出 deterministic downgrade reason。
 - `conformance_profile` 必须与 conformance bootstrap 场景 ID 一致（避免模板漂移）。
 
-## Conformance 验收入口（adapter conformance 主线）
+## 一致性验收入口（adapter conformance 主线）
 
 模板交付后，必须通过 adapter conformance 一致性验收：
 
@@ -197,7 +197,7 @@ pwsh -File scripts/check-adapter-manifest-contract.ps1
 - 错误分类与 reason taxonomy 归一
 - mandatory input fail-fast
 
-## Capability Negotiation Scaffold Guidance（capability negotiation 主线）
+## Capability Negotiation 脚手架指引（capability negotiation 主线）
 
 在 capability negotiation 主线下，脚手架在保留 `adapter-manifest.json` 的同时，新增：
 - `capability_negotiation_test.go`：覆盖 fail-fast、best-effort override、run/stream 协商等价基线。
@@ -220,7 +220,7 @@ bash scripts/check-adapter-capability-contract.sh
 pwsh -File scripts/check-adapter-capability-contract.ps1
 ```
 
-## Profile Versioning & Replay Guidance（profile versioning + replay 主线）
+## Profile Versioning 与 Replay 指引（profile versioning + replay 主线）
 
 profile versioning + replay 主线在 adapter 合同链路补齐了 profile version 与 replay gate：
 - 在 manifest/conformance/negotiation 链路统一引入 `contract_profile_version`。
@@ -237,7 +237,7 @@ bash scripts/check-adapter-contract-replay.sh
 pwsh -File scripts/check-adapter-contract-replay.ps1
 ```
 
-Sandbox adapter conformance gate（mainstream sandbox backend）：
+Sandbox adapter conformance 门禁（mainstream sandbox backend）：
 
 ```bash
 bash scripts/check-sandbox-adapter-conformance-contract.sh
@@ -247,7 +247,7 @@ bash scripts/check-sandbox-adapter-conformance-contract.sh
 pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1
 ```
 
-## Mainstream Memory Adapter Onboarding Templates（memory provider SPI 主线）
+## 主流 Memory Adapter onboarding 模板（memory provider SPI 主线）
 
 适用 profile（固定）：
 - `mem0`
@@ -256,7 +256,7 @@ pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1
 - `generic`
 
 模板输出能力：
-- external SPI profile wiring（provider/profile/contract_version）；
+- 外部 SPI profile 接线（provider/profile/contract_version）；
 - builtin filesystem 开关路径（`mode=builtin_filesystem`）；
 - fallback 策略示例（`fail_fast|degrade_to_builtin|degrade_without_memory`）。
 
@@ -275,9 +275,9 @@ memory profile 模板映射（onboarding skeleton）：
 - readiness finding：`memory.mode_invalid`、`memory.profile_missing`、`memory.provider_not_supported`、`memory.spi_unavailable`、`memory.filesystem_path_invalid`、`memory.contract_version_mismatch`、`memory.fallback_policy_conflict`、`memory.fallback_target_unavailable`。
 - conformance suite：`integration/adapterconformance/memory_matrix_test.go`。
 
-## Sandbox Egress + Allowlist Onboarding Templates（sandbox egress + adapter allowlist 主线）
+## Sandbox 出网 + Allowlist onboarding 模板（sandbox egress + adapter allowlist 主线）
 
-推荐将 sandbox-governed adapter onboarding skeleton 增补以下字段：
+推荐为 sandbox 治理场景的 adapter onboarding skeleton 增补以下字段：
 
 - `security.sandbox.egress.enabled`
 - `security.sandbox.egress.default_action`

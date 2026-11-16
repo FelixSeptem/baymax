@@ -144,11 +144,11 @@ _ = out // deterministic normalized output
 
 这些错误码用于 CI 契约回归和脚本自动判定，除非显式版本化，不应随意变更。
 
-## Durable binding and completion fixtures
+## durable 绑定与 completion fixture
 
-`durable_attempt_workspace_binding.v1` covers absent/valid references, lease rollover, explicit retry reuse or rebind, stale commits, missing/dirty/conflict/drift/checkpoint mismatch, and recovery reconciliation. `completion_safe_point_ownership.v1` covers mailbox correlation, accepted/duplicate/late/disconnected/not-applied/recovered outcomes, terminal conflict, and equivalent Run/Stream safe-point observations. Both schemas reject unknown versions, malformed/oversized inputs, and raw workspace contents, completion bodies, reasoning, credentials, or unbounded payloads.
+`durable_attempt_workspace_binding.v1` 覆盖 absent/valid reference、lease rollover、显式 retry reuse 或 rebind、stale commit、missing/dirty/conflict/drift/checkpoint mismatch，以及 recovery reconciliation。`completion_safe_point_ownership.v1` 覆盖 mailbox correlation，accepted/duplicate/late/disconnected/not-applied/recovered 结果，terminal conflict，以及等价的 Run/Stream safe-point 观察结果。两个 schema 都会拒绝未知版本、格式错误或超大输入，以及原始 workspace 内容、completion body、reasoning、credential 或无界 payload。
 
-Legacy replay fixtures remain byte-compatible. New fields are additive and nullable; consumers may ignore unknown fields and treat missing references as absent. Rollback removes these fixture namespaces and gate invocations without changing existing D1, Agent Runtime Protocol, Realtime, or snapshot replay behavior.
+既有 replay fixture 保持字节兼容。新增字段为 additive 且 nullable；consumer 可以忽略未知字段，并把缺失的 reference 视为 absent。回滚会移除这些 fixture namespace 与 gate 调用，不改变既有 D1、Agent Runtime Protocol、Realtime 或 snapshot replay 行为。
 
 ## CI 门禁
 

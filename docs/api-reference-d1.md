@@ -26,7 +26,7 @@
 
 ## 最小示例（Minimal Examples）
 
-### 1) Runner + Runtime Manager
+### 1) Runner 与 Runtime Manager
 
 ```go
 mgr, err := runtimeconfig.NewManager(runtimeconfig.ManagerOptions{
@@ -64,7 +64,7 @@ bundle, _ := ldr.Compile(ctx, specs, types.SkillInput{UserInput: userInput})
 - 以上清单中的 API 若有语义变化，应在同一 PR 更新本文档或附带明确 follow-up。
 - README 的“文档”入口必须包含本文件链接。
 
-## Adapter Onboarding Navigation（adapter template + migration mapping contract）
+## 适配接入导航（adapter template + migration mapping contract）
 
 外部适配接入入口：
 - 模板索引：`docs/external-adapter-template-index.md`

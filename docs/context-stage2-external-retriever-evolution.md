@@ -1,4 +1,4 @@
-# Context Stage2 External Retriever Evolution
+# Context Stage2 外部检索器演进
 
 更新时间：2026-04-05
 

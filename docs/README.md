@@ -46,11 +46,11 @@
 - [OpenSpec 工作流](guides/openspec-workflow.md)：提案、文档影响评估和归档。
 - [故障排查](guides/troubleshooting.md)：状态漂移、文档门禁、配置和文件占用问题。
 
-## Reference and history map
+## 参考与历史地图
 
 这些页面不是另一套运行时事实源；它们按用途分组，帮助外部开发者判断“应当依赖什么”以及“哪些内容只用于历史背景”。
 
-### Canonical reference
+### 规范参考
 
 - [Runtime 配置与诊断事实源](runtime-config-diagnostics.md)：配置键、默认值、校验、回滚和公开诊断字段。
 - [Runtime 模块边界](runtime-module-boundaries.md)：允许/禁止的包依赖方向。
@@ -63,7 +63,7 @@
 - [Versioning and compatibility](versioning-and-compatibility.md)：pre-1.x 版本阶段、兼容性和迁移口径。
 - [API 参考覆盖](api-reference-d1.md)：`core/types`、`core/runner`、`runtime/config`、`runtime/diagnostics`、`context/assembler` 和 `skill/loader` 的公开入口。
 
-### Source-owner package references
+### source owner 包参考
 
 这些 README 是实现 owner 的事实源，补充组件概览但不复制完整 contract：
 
@@ -72,7 +72,7 @@
 - [Context handoff](../context/handoff/README.md) 与 [host context projection](../context/hostprojection/README.md)：reference-only assembly/handoff 与 current-authority resolver 边界。
 - [Integration verification](../integration/README.md)：跨模块 contract、replay、adapter 和 sandbox conformance 套件。
 
-### Historical or planning material
+### 历史或规划材料
 
 - [V1 acceptance baseline](v1-acceptance.md)：早期能力清单，仅作已知限制快照，不覆盖当前 capability manifest。
 - [Modular E2E review matrix](modular-e2e-review-matrix.md)：评审矩阵与缺口记录，不是运行时 API。

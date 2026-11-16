@@ -1,4 +1,4 @@
-# Adapter Migration Mapping (adapter template + sandbox profile-pack + memory SPI)
+# Adapter 迁移映射（adapter 模板 + sandbox profile-pack + memory SPI）
 
 更新时间：2026-03-30
 
@@ -15,7 +15,7 @@
 - rollback notes
 - conformance suite id
 
-## Capability-Domain Mapping
+## capability-domain 映射
 
 | 能力域 | previous pattern | recommended pattern | compatibility notes |
 | --- | --- | --- | --- |
@@ -27,11 +27,11 @@
 | Coordination backend（Redis 跨实例） | 进程内存/本机文件协调（`memory`/`file`），无法跨 pod 水平扩展 | 配置 `runtime.coordination.backend=redis`，注入 `core/sourcecoordination.Redis` 协调器 + `orchestration/mailbox.RedisStore` + `orchestration/instanceregistry.RedisRegistry` | key 全部带 `<prefix>` 命名空间隔离；运行期 Redis 不可用 fail-closed（`ErrRedisUnavailable`/`ErrOwnerUnavailable`），不静默降级；未配置时保持单实例语义 |
 | Resume cursor（Redis 跨实例） | 实时游标只存在进程内存（`engine.realtimeCursors` map） | `core/runner.WithCursorStore` 注入 `redisCursorStore`；出错自动回落进程内存 | resume cursor 是可丢便利数据，不承载准入决策；默认路径零语义变化 |
 
-## Code-Snippet Mapping
+## code-snippet 映射
 
-### MCP Adapter Integration
+### MCP Adapter 接入
 
-Previous pattern:
+previous pattern（旧模式）：
 
 ```go
 // anti-pattern: network call and retry policy are mixed in business flow.
@@ -39,7 +39,7 @@ resp, err := rawHTTPCall(endpoint, payload)
 if err != nil { return err }
 ```
 
-Recommended pattern:
+recommended pattern（推荐模式）：
 
 ```go
 client := mcpstdio.NewClient(transport, mcpstdio.Config{
@@ -54,15 +54,15 @@ _ = res
 _ = err
 ```
 
-Compatibility notes:
+compatibility notes（兼容性说明）：
 - additive: 允许新增可选配置字段，不影响旧调用路径。
 - nullable: 可选配置为空时走默认策略。
 - default: `Retry/Backoff/Timeout` 未设置时使用 runtime 默认值。
 - fail-fast: 无效 endpoint/transport 初始化失败时立即报错。
 
-### Model Adapter Integration
+### Model Adapter 接入
 
-Previous pattern:
+previous pattern（旧模式）：
 
 ```go
 // anti-pattern: provider SDK type leaks into upper layers.
@@ -70,7 +70,7 @@ raw := provider.NewClient(apiKey)
 res := raw.Generate(...)
 ```
 
-Recommended pattern:
+recommended pattern（推荐模式）：
 
 ```go
 type customModelAdapter struct{}
@@ -84,22 +84,22 @@ func (customModelAdapter) Stream(ctx context.Context, req types.ModelRequest, on
 }
 ```
 
-Compatibility notes:
+compatibility notes（兼容性说明）：
 - additive: 新增响应字段必须不破坏已有 `RunResult` 语义。
 - nullable: 可选能力字段为空时应返回明确 `unknown/unsupported`。
 - default: 默认能力判定路径可回退到保守策略。
 - fail-fast: 非法配置（model/key）必须在初始化阶段阻断。
 
-### Tool Adapter Integration
+### Tool Adapter 接入
 
-Previous pattern:
+previous pattern（旧模式）：
 
 ```go
 // anti-pattern: tool logic embedded in orchestration branch.
 if action == "calc" { ... }
 ```
 
-Recommended pattern:
+recommended pattern（推荐模式）：
 
 ```go
 type calcTool struct{}
@@ -112,15 +112,15 @@ func (calcTool) Invoke(ctx context.Context, args map[string]any) (types.ToolResu
 }
 ```
 
-Compatibility notes:
+compatibility notes（兼容性说明）：
 - additive: schema 新增可选参数时保持旧参数可用。
 - nullable: optional 参数为空时应有默认行为。
 - default: 未配置策略时使用本地 dispatch 默认配置。
 - fail-fast: schema 不合法或参数不匹配时立即失败，不静默忽略。
 
-## Common Mistakes and Replacement Patterns
+## 常见错误与替换模式
 
-### MCP Category
+### MCP 分类
 
 - mistake: 在业务层重复实现重试与超时，导致语义漂移。
 - replacement: 使用 `mcp/profile` + runtime policy 管理重试、超时与背压。
@@ -128,7 +128,7 @@ Compatibility notes:
 - mistake: adapter 初始化失败后继续降级执行导致隐式不一致。
 - replacement: 初始化阶段 fail-fast，并在 diagnostics 中标注分类错误。
 
-### Model Category
+### Model 分类
 
 - mistake: provider SDK 对象直接向上暴露，污染核心接口边界。
 - replacement: 收敛为 `types.ModelClient`，并保持事件/错误语义一致。
@@ -136,7 +136,7 @@ Compatibility notes:
 - mistake: Stream 与 Run 路径输出语义不对齐。
 - replacement: 对齐终态字段与错误分类，保持 run/stream 语义等价。
 
-### Tool Category
+### Tool 分类
 
 - mistake: 工具名称未遵循 `local.*` 命名空间，难以治理。
 - replacement: 通过 `tool/local.Registry` 统一注册并显式命名。
@@ -144,7 +144,7 @@ Compatibility notes:
 - mistake: schema 演进时直接删除旧字段，触发下游兼容问题。
 - replacement: 优先 additive 变更，删除前提供迁移窗口与替代字段。
 
-## Unified Compatibility Boundary
+## 统一兼容边界
 
 所有 adapter 迁移遵循统一边界语义：`additive + nullable + default + fail-fast`。
 
@@ -155,7 +155,7 @@ Compatibility notes:
 
 该边界与仓库兼容策略保持一致：`docs/versioning-and-compatibility.md`。
 
-## Manifest Migration Notes（manifest contract 主线）
+## Manifest 迁移说明（manifest contract 主线）
 
 迁移到 manifest contract 主线后，建议在 adapter 根目录补齐 `adapter-manifest.json`，最小结构：
 
@@ -187,7 +187,7 @@ Compatibility notes:
 - `negotiation.allow_request_override=true` 时可按请求覆盖到 `best_effort`，并记录 override reason taxonomy。
 - `conformance_profile` 与执行场景不一致时，conformance harness 必须阻断。
 
-## Adapter Conformance 对齐
+## Adapter 一致性对齐
 
 迁移完成后建议执行：
 
@@ -221,7 +221,7 @@ pwsh -File scripts/check-adapter-capability-contract.ps1
 - optional capability 降级行为是否仍 deterministic；
 - negotiation 默认策略与 override 开关是否与 conformance profile 对齐。
 
-## Profile Versioning Migration Notes（profile versioning + replay 主线）
+## Profile Versioning 迁移说明（profile versioning + replay 主线）
 
 profile versioning + replay 主线已补齐 profile version 与 replay gate，迁移建议如下：
 - 在 adapter 合同元数据中显式维护 `contract_profile_version`（当前基线 `v1alpha1`）。
@@ -242,9 +242,9 @@ bash scripts/check-adapter-contract-replay.sh
 pwsh -File scripts/check-adapter-contract-replay.ps1
 ```
 
-## Sandbox Wrapper -> Profile-Pack Adapter Mapping
+## Sandbox Wrapper -> Profile-Pack Adapter 映射
 
-| legacy wrapper pattern | target profile-pack pattern | compatibility notes | rollback notes | conformance suite id |
+| legacy wrapper 模式 | target profile-pack 模式 | compatibility notes | rollback notes | conformance suite id |
 | --- | --- | --- | --- | --- |
 | Linux NSJail wrapper（脚本内拼装 nsjail args） | `sandbox_backend=linux_nsjail` + `sandbox_profile_id=linux_nsjail` + `session_modes_supported=["per_call","per_session"]` | 保持 capability taxonomy 与 reason taxonomy 不变；新增字段遵循 additive + nullable + default + fail-fast | 回滚到 `security.sandbox.enabled=false` 或切回原 wrapper 分支，保留 manifest 字段以便复跑 conformance | `sandbox-linux-nsjail-matrix` |
 | Linux Bubblewrap wrapper（脚本内拼装 bwrap args） | `sandbox_backend=linux_bwrap` + `sandbox_profile_id=linux_bwrap` | host 约束固定 `host_os=linux`、`host_arch=amd64`；session mismatch 必须 fail-fast | 回滚时仅回滚 backend/profile 字段，不删除 manifest 其他兼容字段 | `sandbox-linux-bwrap-matrix` |
@@ -266,21 +266,21 @@ pwsh -File scripts/check-sandbox-adapter-conformance-contract.ps1
 pwsh -File scripts/check-sandbox-external-executor-conformance.ps1
 ```
 
-## Memory Legacy Path -> Unified SPI Mapping
+## Memory 旧路径 -> 统一 SPI 映射
 
-| legacy memory pattern | target pattern | compatibility notes | rollback notes | conformance suite id |
+| legacy memory 模式 | 目标模式 | compatibility notes | rollback notes | conformance suite id |
 | --- | --- | --- | --- | --- |
 | 直接访问历史 file-based memory 目录与文件协议 | `runtime.memory.mode=builtin_filesystem` + `runtime.memory.builtin.*`（WAL + compaction） | Query/Upsert/Delete 语义保持一致；reason taxonomy 统一到 `memory.*`；readiness 覆盖 `memory.filesystem_path_invalid` | 可回滚到 legacy 路径，但保留 `runtime.memory.*` 字段与 replay 夹具，保证可对账 | `memory-builtin-filesystem-switch` |
 | provider SDK 直接嵌入主流程 | `runtime.memory.mode=external_spi` + profile-pack（`mem0|zep|openviking|generic`） + manifest `memory.*` | manifest `memory.provider/profile/contract_version/operations/fallback` 必填；required op 缺失 fail-fast；optional op 输出 deterministic downgrade | 回滚 builtin 时仅切换 mode/profile，不删除 manifest memory 字段，避免后续 conformance 漂移 | `memory-mem0-matrix` / `memory-zep-matrix` / `memory-openviking-matrix` / `memory-generic-matrix` |
 
-迁移 acceptance checklist（每条迁移记录必须绑定）：
+迁移验收清单（每条迁移记录必须绑定）：
 - diagnostics 字段：`memory_mode`、`memory_provider`、`memory_profile`、`memory_contract_version`、`memory_query_total`、`memory_upsert_total`、`memory_delete_total`、`memory_error_total`、`memory_fallback_total`、`memory_fallback_reason_code`。
 - readiness finding：`memory.mode_invalid`、`memory.profile_missing`、`memory.provider_not_supported`、`memory.spi_unavailable`、`memory.filesystem_path_invalid`、`memory.contract_version_mismatch`、`memory.fallback_policy_conflict`、`memory.fallback_target_unavailable`。
 - conformance suites：`integration/adapterconformance/memory_matrix_test.go`、`tool/diagnosticsreplay/arbitration_test.go`（`memory.v1` fixtures）。
 
-## Sandbox Egress + Adapter Allowlist Migration Mapping
+## Sandbox 出网 + Adapter Allowlist 迁移映射
 
-| legacy pattern | target pattern | compatibility notes | rollback notes | conformance suite id |
+| legacy 模式 | 目标模式 | compatibility notes | rollback notes | conformance suite id |
 | --- | --- | --- | --- | --- |
 | 未治理的 sandbox 外呼（默认放开网络） | `security.sandbox.egress.default_action=deny` + `allowlist/by_tool/on_violation` 显式策略 | deny-first 保持安全默认；允许按 host/tool 精确放开；输出 `sandbox_egress_action/policy_source` additive 字段 | 紧急回滚可先把 `security.sandbox.egress.enabled=false` 或切回 `default_action=deny + 空 allowlist`，保留字段与 fixture 以便审计对账 | `sandbox-egress-deny-matrix` |
 | 仅按“全局开关”放开网络，无 host 维度边界 | `security.sandbox.egress.allowlist` + `security.sandbox.egress.by_tool` 组合策略 | allowlist 匹配与 selector override 优先级固定，避免“同请求不同入口”判定漂移 | 若回滚 selector 规则，保留 allowlist 与 replay fixture，避免 taxonomy 漂移 | `sandbox-egress-allow-matrix` / `sandbox-egress-selector-override-precedence` |

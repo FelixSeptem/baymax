@@ -1,4 +1,4 @@
-# Runtime Harness Architecture
+# 运行时 Harness 架构
 
 更新时间：2026-10-22
 
@@ -19,7 +19,7 @@ Runtime Harness 负责把 `Run/Stream` 主循环、工具调度、配置治理�
 
 读者先从[架构总览](architecture/overview.md)建立模块关系，再用[运行生命周期](architecture/runtime-lifecycle.md)理解一次执行；本页补充 Harness 的状态表面、治理和验证面，不重新定义 source owner 的 contract。
 
-### 2.1 State Surfaces（状态表面）
+### 2.1 状态表面
 
 - `core/runner`：主循环状态机（迭代、终态、取消传播、回压）。
 - `runtime/config`：配置快照、热更新、readiness 校验。
@@ -27,44 +27,44 @@ Runtime Harness 负责把 `Run/Stream` 主循环、工具调度、配置治理�
 - `context/journal` 与 spill 文件后端：上下文演进与回放可追溯面。
 - `observability/event`：结构化事件、RunFinished payload 与 recorder 对接。
 
-### 2.2 Guides / Sensors（引导与传感）
+### 2.2 引导与传感
 
-- Policy guides：fail-fast / best-effort、backpressure、retry、timeout、admission。
-- Sensors：timeline reason、diagnostics 聚合、taxonomy 分类、基准回归指标。
+- 策略引导：fail-fast / best-effort、backpressure、retry、timeout、admission。
+- 传感指标：timeline reason、diagnostics 聚合、taxonomy 分类、基准回归指标。
 - 语义守恒：Run/Stream parity、replay idempotency、contract suite 稳定性。
 
-### 2.3 Tool Mediation（工具中介层）
+### 2.3 工具中介层
 
 - `tool/local`：本地工具注册、参数校验、调度策略。
 - `mcp/http`、`mcp/stdio`：远程工具传输与统一错误语义。
 - `orchestration/*`：teams/workflow/composer/scheduler 的跨执行形态编排。
 - `model/*`：provider 适配、能力探测与失败归一化。
 
-### 2.4 Entropy Control（熵控制）
+### 2.4 熵控制
 
 - 确定性边界：状态转移顺序、终态优先级、事件因果链。
 - 失败收敛：fail-fast、回滚、可降级路径与默认值策略。
 - 漂移阻断：命名治理 gate、语义等价强校验、行数预算与债务不扩张门禁。
 
-### 2.5 Offline Scenario Test Support（离线场景测试支持）
+### 2.5 离线场景测试支持
 
 - `integration/scenariosimulation` 提供版本化、有界、reference-first 的 Scenario、Run Result、纯函数 evidence verifier 与 fixture replay；只可由集成测试和 test-support 使用。
 - `integration/scenariosimulation.Builder` 仅把受控输入映射到 `integration/fakes`；运行顺序、policy、取消传播、completion safe-point 和 terminal 仍由现有 owner 决定。
 - 此能力不提供生产 executor，不访问 live provider、network、Git、workspace 或 hosted state，不保存 transcript/body/credentials，不拥有 RuntimeRecorder 写入口。
 - Execution、evidence、business outcome、release admission 分轴表达；缺失事实使用 `indeterminate`，仿真不得推断宿主业务 Outcome。
 
-## 2.6 Host boundary and source ownership
+## 2.6 宿主边界与来源所有权
 
-- Host/integration owns credentials, network, persistence, business authorization, effect idempotency/CAS, and final business commit.
-- Runner, workflow, scheduler, mailbox, tool, and provider owners produce their own lifecycle facts and terminal evidence.
-- Adapters and diagnostics project or correlate facts; they do not create a second queue, journal, recovery state machine, or terminal reducer.
-- Read-only history replay cannot call `Run`, `Stream`, retry, resume, restore, model, tool, ack, nack, or business commit.
+- 宿主/集成层拥有 credential、网络、持久化、业务授权、effect 幂等/CAS 与最终业务提交。
+- Runner、workflow、scheduler、mailbox、tool 与 provider owner 产出各自的生命周期事实与终态证据。
+- Adapter 与 diagnostics 投影或关联事实；它们不创建第二套队列、journal、恢复状态机或终态 reducer。
+- 只读历史 replay 不能调用 `Run`、`Stream`、retry、resume、restore、model、tool、ack、nack 或业务提交。
 
-These rules explain why a package can expose a DTO or callback without claiming durable history or continuation restore. The support matrix and current limitations live in the [integration guide](guides/integration.md).
+这些规则解释了为什么某个包可以暴露 DTO 或 callback，却不宣称持久历史或延续恢复。支持矩阵与当前限制见[集成指南](guides/integration.md)。
 
-## 3. Contract 与 Gate 映射
+## 3. 契约与门禁映射
 
-| 关注面 | Canonical 文档 | 主要 Gate / Suite |
+| 关注面 | 规范文档 | 主要门禁 / 测试套件 |
 | --- | --- | --- |
 | 配置键、诊断字段与迁移映射 | `docs/runtime-config-diagnostics.md` | `scripts/check-docs-consistency.*`、`go test ./runtime/config ./runtime/diagnostics` |
 | 模块依赖边界 | `docs/runtime-module-boundaries.md` | `scripts/check-runtime-boundaries.*` |

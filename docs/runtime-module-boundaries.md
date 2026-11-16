@@ -1,20 +1,14 @@
-# Runtime Module Boundaries
+# 运行时模块边界
 
 更新时间：2026-10-14
 
-## Execution graph topology owner boundary
+## 执行图拓扑所有权边界
 
-`orchestration/graph` owns only bounded topology normalization, structural validation, deterministic topological projection and topology digest. It imports no workflow/team/composer/scheduler/checkpoint executor and owns no dispatch, execution state, persistence, claim, restore or terminal arbitration. `orchestration/workflow`, `orchestration/teams` and `orchestration/composer` each translate only their native request into this source-neutral form; workflow retains arbitrary DAG execution, teams retains strategy/aggregation, and composer child projection remains single-dispatch scoped. Owner plan/checkpoint digests and recovery bindings remain authoritative and distinct from topology digest.
+`orchestration/graph` 只拥有有界拓扑规范化、结构校验、确定性拓扑投影与拓扑摘要。它不 import 任何 workflow/team/composer/scheduler/checkpoint executor，也不拥有派发、执行状态、持久化、claim、恢复或终态仲裁。`orchestration/workflow`、`orchestration/teams` 与 `orchestration/composer` 各自只把自己的原生请求转换为这种来源中立形式；workflow 保留任意 DAG 执行，teams 保留策略/聚合语义，composer 的子任务投影仍限定为单次派发。owner 的 plan/checkpoint 摘要与恢复绑定保持权威，并与拓扑摘要相互独立。
 
 ## 目标
 
-`host/sourceadapter` is an independent host-injected external delivery boundary.
-It depends only on the standard library, owns bounded delivery checkpoint and
-pending identity evidence, and does not extend callback Observer or native
-history ownership. Hosts retain effect CAS, source trust and scheduling. No
-worker, global store, execution control, diagnostics writer or runtime config
-is introduced. File state is same-host single-writer sequential reopen only.
-See [source adapter lifecycle](guides/source-adapter-lifecycle.md).
+`host/sourceadapter` 是宿主注入的独立外部投递边界。它只依赖标准库，拥有有界投递 checkpoint 与 pending 身份证据，不扩展 callback Observer 或原生历史所有权。宿主保留 effect CAS、来源信任与调度。不引入 worker、全局 store、执行控制、诊断写入器或运行时配置。文件状态仅为同机单写者顺序重开。参见 [来源适配器生命周期](guides/source-adapter-lifecycle.md)。
 
 明确全局 runtime 平台能力与 MCP 子域能力边界，避免配置与诊断入口继续耦合在单个 MCP runtime 包。
 
@@ -81,15 +75,15 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
   - 策略收敛：`fail_fast|best_effort` 与 override 语义
   - reason taxonomy 收敛：`adapter.capability.*` 命名空间
 - `model/catalog`
-  - library-owned immutable provider/model descriptor catalog and redacted
-    credential-evidence admission evaluation
-  - reuses `adapter/capability`; does not perform provider discovery, network
-    probes, credential storage, or diagnostics writes
-  - freezes normalized catalog generation and admission facts for a Run or
-    Stream before provider execution
-  - owns the bounded `model_catalog_routing_admission.v1` normalization/audit and
-    the explicitly opt-in pure candidate resolver; resolver inputs are
-    host-supplied and never become a global mutable router
+  - 库自有的不可变 provider/model 描述符目录，以及脱敏后的
+    credential 证据准入评估
+  - 复用 `adapter/capability`；不执行 provider 发现、网络探测、
+    credential 存储或诊断写入
+  - 在 provider 执行前，为一次 Run 或 Stream 冻结规范化 catalog generation 与
+    准入事实
+  - 拥有有界 `model_catalog_routing_admission.v1` 的归一化/审计，以及
+    显式 opt-in 的纯候选解析器；解析器输入由宿主提供，
+    绝不成为全局可变路由器
 - `model/openai` / `model/anthropic` / `model/gemini`
   - 各自拥有 provider-native tool call/result、thinking、usage、Unicode/empty content 与 stream edge 到 canonical contract 的转换。
   - `model/toolcontract.InterpretRequest` 只提供无 SDK 依赖的 canonical request facts；官方 SDK request builder、system/user/assistant 映射和 native tool-result/function-response part 必须留在对应 provider 包内。
@@ -103,7 +97,7 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
 - `extension`
   - transport-neutral descriptor、source precedence、digest provenance 与 capability/admission 合同
   - external authoring conformance 仅消费 extension/adapter/policy/sandbox 的 source-owned 投影；不执行不受信任源码、不拥有第二套生命周期或终态状态机
-  - bounded Hook/tool execution、turn snapshot/save-point、activation generation/reload/rollback
+  - 有界的 Hook/tool 执行、turn 快照/保存点、activation 生成/重载/回滚
   - 不直接写 diagnostics；生命周期事件必须经 `observability/event.RuntimeRecorder`
 - `adapter/scaffold`
   - 外部 adapter 脚手架生成与模板收口
@@ -158,7 +152,7 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
 
 宿主仍拥有业务 policy、授权、revision、effect key、input/handler binding 与 commit gate；identity/digest 不是授权。共享 scheduler claim 不提供任意 task-specific dispatch；local child 仅允许隔离独占 binding。mailbox 必须通过 manifest-approved native binding；组合动态暂停和 planbridge resumed 请求按不支持合同先拒绝，direct runner pause 保持原生语义。支持范围、constructor-only bounded limits、错误与回滚见 package/API 文档；source history replay 不增加 execution restore 能力。
 
-`runtime/*` -> (no dependency on `mcp/http` or `mcp/stdio`)
+`runtime/*` -> (不依赖 `mcp/http` 或 `mcp/stdio`)
 
 `mcp/*`, `core/*`, `tool/*`, `skill/*`, `observability/*`, `orchestration/*`, `adapter/*` -> `runtime/*`
 
@@ -194,10 +188,7 @@ R4 多代理共享契约前置门禁（阻断级）：
 
 ## Owner 建议
 
-The [owner evidence index](owner-evidence-index.md) records only enrolled
-semantic owners and their offline evidence. It is not a runtime registry, an
-authorization decision, a recovery capability, or proof of a business effect.
-Existing source, execution, and diagnostics owners retain their boundaries.
+[owner 证据索引](owner-evidence-index.md) 只记录已登记的语义 owner 及其离线证据。它既不是运行时注册表，也不是授权决策、恢复能力或业务 effect 的证明。既有 source、执行与诊断 owner 仍保持各自边界。
 
 - `runtime/config`：平台基础设施 owner
 - `runtime/diagnostics`：可观测性 owner
@@ -240,152 +231,151 @@ Existing source, execution, and diagnostics owners retain their boundaries.
 - 禁止在 `context/*` 中直接引入 provider 官方 SDK（OpenAI/Anthropic/Gemini），避免跨层耦合与升级扩散。
 - `context/handoff` 只定义有界交接 DTO、验证和恢复投影，不拥有或复制 Session History、Checkpoint、Snapshot、Artifact 正文。
 - 任何新增 provider 级能力（例如 token count、模型元数据查询）应先落在 `model/<provider>`，再由上层通过接口复用。
-- Provider/model catalog is host-injected bounded metadata, not a provider SDK
-  client. Provider protocol and token-accounting details remain in
-  `model/<provider>`; `context/*` remains forbidden from importing provider SDKs.
-## Session history and replay boundary
+- Provider 与 model 目录是由宿主注入的有界元数据，不是 provider SDK
+  客户端。Provider 协议与 token 计量细节仍留在
+  `model/<provider>`；`context/*` 仍然禁止 import provider SDK。
+## 会话历史与回放边界
 
-## Action capability evidence audit boundary
+## 动作能力证据审计边界
 
-`tool/diagnosticsreplay/action_capability_audit.go` is a read-only, offline consumer of host-admitted bounded Action capability snapshots. Action Gate/parameter rules own authorization and approval; `tool/local` lifecycle owners retain dispatch, retry, attempt and finalization facts; Policy/Sandbox own security decisions; action timeline owns sequencing; and `observability/event.RuntimeRecorder` remains the only diagnostics writer. The audit owns neither execution, retry, compensation, terminal state nor persistent Action state.
+`tool/diagnosticsreplay/action_capability_audit.go` 是宿主已准入的有界 Action 能力快照的只读、离线消费者。Action Gate/参数规则拥有授权与审批；`tool/local` 生命周期 owner 保留派发、重试、尝试与终结事实；Policy/Sandbox 拥有安全决策；action timeline 拥有时序；`observability/event.RuntimeRecorder` 仍是唯一的诊断写入者。该审计不拥有执行、重试、补偿、终态或持久化 Action 状态。
 
-The `action_capability_audit.v1` fixture uses reference-only identity, version/digest, scope, attempt/correlation, stage/status and bounded summary fields. It excludes Tool/MCP/Provider invocation, network, registry, filesystem, credentials, clocks, payload bodies, reasoning, complete command output and unbounded responses. It introduces no runtime configuration, hosted execution/session store, global queue, dynamic registry/download path, direct diagnostic writer or second terminal state machine. Rollback removes the offline audit adapter, fixture and gate only; existing Run/Stream and source-owner semantics remain unchanged.
+`action_capability_audit.v1` fixture 使用 reference-only 身份、version/digest、scope、attempt/correlation、stage/status 与有界摘要字段。它排除 Tool/MCP/Provider 调用、网络、registry、文件系统、credential、时钟、payload 正文、reasoning、完整命令输出与无界响应。它不引入运行时配置、hosted 执行/session store、全局队列、动态 registry/下载路径、直接诊断写入器或第二套终态状态机。回滚只需移除该离线审计适配器、fixture 与门禁；既有 Run/Stream 与 source-owner 语义保持不变。
 
-## Capability asset provenance and release rollback audit boundary
+## 能力资产来源与发布回滚审计边界
 
-`tool/diagnosticsreplay/capability_asset_provenance.go` is a bounded, read-only, offline consumer of host-owned Skill, extension, adapter, memory, context, and evaluation metadata. It normalizes stable identity, version/digest, owner, scope, dependency, consumer, withdrawal-impact, and replacement-compatibility references; it does not activate, withdraw, publish, or roll back assets. Existing owner modules remain authoritative for lifecycle and policy decisions.
+`tool/diagnosticsreplay/capability_asset_provenance.go` 是宿主自有的 Skill、extension、adapter、memory、context 与评估元数据的有界、只读、离线消费者。它归一化稳定身份、version/digest、owner、scope、依赖、消费者、撤回影响与替代兼容性引用；它不激活、撤回、发布或回滚资产。既有 owner 模块仍对生命周期与策略决策保持权威。
 
-The `capability_asset_provenance.v1` projection excludes raw prompt/transcript/reasoning, credentials, workspace content, provider SDK calls, network access, dynamic registries, marketplace resolution, hosted persistence, and direct `RuntimeRecorder` writes. Replay and Run/Stream parity compare only bounded normalized facts. Rollback removes the projection adapter, fixtures, replay entry point, documentation, and gates without persistence migration or runtime behavior changes.
+`capability_asset_provenance.v1` 投影排除原始 prompt/transcript/reasoning、credential、工作区内容、provider SDK 调用、网络访问、动态 registry、marketplace 解析、hosted 持久化与直接 `RuntimeRecorder` 写入。Replay 与 Run/Stream 对等只比较有界规范化事实。回滚移除该投影适配器、fixture、replay 入口、文档与门禁，无需持久化迁移或运行时行为变更。
 
-Session message history remains source-owned by the embedding host/session adapter. `core/types` provides bounded reference validation; `orchestration/snapshot` validates history/checkpoint context before source-owned restore; `tool/diagnosticsreplay` performs offline read-only normalization. No runtime package introduces a session database, hosted gateway, provider SDK dependency, artifact content service, or second state fact source.
+会话消息历史仍由嵌入宿主/会话适配器 source 拥有。`core/types` 提供有界引用校验；`orchestration/snapshot` 在 source 拥有的恢复之前校验历史/checkpoint 上下文；`tool/diagnosticsreplay` 执行离线只读归一化。任何运行时包都不引入会话数据库、hosted 网关、provider SDK 依赖、artifact 内容服务或第二套状态事实源。
 
-## Durable task/attempt workspace and completion boundary
+## 持久化任务/尝试工作区与完成边界
 
-`orchestration/scheduler` remains the owner of task, attempt, lease, retry/rollover, stale-attempt, and terminal-commit state. `WorkspaceProvenance` is an additive, nullable, reference-only association; scheduler validates correlation but never resolves or mutates workspace contents. `orchestration/mailbox` owns durable completion delivery, while `core/runner` owns completion-reference admission and application at its existing runtime-input safe point. No completion queue or parallel terminal/coordination FSM is permitted.
+`orchestration/scheduler` 仍是 task、attempt、lease、retry/rollover、stale-attempt 与 terminal-commit 状态的 owner。`WorkspaceProvenance` 是 additive、nullable、reference-only 的关联；scheduler 只校验关联，绝不解析或变更工作区内容。`orchestration/mailbox` 拥有持久化完成投递，而 `core/runner` 在其既有 runtime-input safe point 拥有完成引用准入与应用。不允许引入完成队列或平行的终态/协调状态机。
 
-`orchestration/snapshot` and `orchestration/composer` perform pre-mutation association/integrity reconciliation under existing `strict|compatible` and `compat_window` rules. Replay (`tool/diagnosticsreplay`) is offline and side-effect free. New references/classifications are bounded and privacy-preserving: workspace paths/content, Git metadata, completion bodies, reasoning, credentials, and unbounded payloads are excluded from snapshots, diagnostics, and OTel. Diagnostics continue through `observability/event.RuntimeRecorder` only.
+`orchestration/snapshot` 与 `orchestration/composer` 在既有 `strict|compatible` 与 `compat_window` 规则下执行变更前的关联/完整性对齐。Replay（`tool/diagnosticsreplay`）离线且无副作用。新增引用/分类有界且保护隐私：工作区路径/内容、Git 元数据、完成正文、reasoning、credential 与无界 payload 均从快照、诊断与 OTel 中排除。诊断仍只经 `observability/event.RuntimeRecorder`。
 
-This boundary introduces no runtime configuration keys or hot-update semantics; existing scheduler/mailbox/recovery/snapshot/runtime-input settings keep `env > file > default`. Rollback removes additive references, fixtures, and gates without migration; legacy scheduler, mailbox, snapshot, and Run/Stream behavior remains valid. Git/worktree managers, workspace stores, hosted artifact services, runtime Git/shell execution, automatic merge/push, and parallel task/session state machines remain explicit non-goals.
+该边界不引入运行时配置键或热更新语义；既有 scheduler/mailbox/recovery/snapshot/runtime-input 配置仍保持 `env > file > default`。回滚移除 additive 引用、fixture 与门禁，无需迁移；既有 scheduler、mailbox、snapshot 与 Run/Stream 行为仍然有效。Git/worktree 管理器、工作区存储、hosted artifact 服务、运行时 Git/shell 执行、自动 merge/push 以及平行 task/session 状态机仍为明确非目标。
 
-Team continuation state remains owned by `orchestration/teams`; mailbox host-plan
-continuation state remains owned by `orchestration/mailbox`. `planbridge` may
-validate capability evidence and delegate to those owners, but cannot create a
-second queue, scheduler, journal, worker, retry loop, or checkpoint store.
-Composite restore is only advertised when the matching owner namespace,
-deployment scope and evidence reference are present.
+Team continuation 状态仍由 `orchestration/teams` 拥有；mailbox host-plan
+延续状态仍由 `orchestration/mailbox` 拥有。`planbridge` 可以
+校验能力证据并委托给这些 owner，但不能创建
+第二套队列、scheduler、journal、worker、重试循环或 checkpoint store。
+仅当匹配的 owner 命名空间、
+部署范围与证据引用齐备时才宣告组合恢复。
 
-## Redis cross-instance coordination boundary
+## Redis 跨实例协调边界
 
-`core/sourcecoordination` owns the source-owner fencing/CAS contract and its
-Redis backend; `orchestration/mailbox` owns message delivery and its Redis
-backend; `orchestration/instanceregistry` owns instance heartbeat TTL and
-session→instance affinity; `core/runner` consumes only the `CursorStore`
-interface and never imports Redis directly. `runtime/config` is the single
-switch source (`runtime.coordination.*`); `env > file > default` precedence and
-fail-fast hot-update rollback apply unchanged.
+`core/sourcecoordination` 拥有 source-owner fencing/CAS 合同及其
+Redis 后端；`orchestration/mailbox` 拥有消息投递及其 Redis
+后端；`orchestration/instanceregistry` 拥有实例心跳 TTL 与
+session→instance 亲和性；`core/runner` 只消费 `CursorStore`
+接口，绝不直接 import Redis。`runtime/config` 是唯一
+开关来源（`runtime.coordination.*`）；`env > file > default` 优先级与
+fail-fast 热更新回滚保持不变。
 
-Dependency rules: the Redis client is injected (no package-level singleton
-pool); `orchestration/instanceregistry` must not import mailbox or runner
-internals; mailbox RedisStore reuses the shared `mailboxState` machine instead
-of a second state machine; no component may advertise `cross_machine`
-deployment scope unless its backend self-certifies (ping + key readable) and
-falls back to unsupported otherwise. The registry stores affinity facts only —
-routing/forwarding stays with the host, and no HTTP/LB/control-plane logic is
-permitted in this repo. Rolling back the Redis wiring restores the memory/file
-posture without data migration.
-# Host execution plan bridge boundary
+依赖规则：Redis 客户端由外部注入（不允许包级单例
+连接池）；`orchestration/instanceregistry` 不得 import mailbox 或 runner
+内部实现；mailbox RedisStore 复用共享的 `mailboxState` 状态机
+而不是第二套状态机；任何组件都不得宣称 `cross_machine`
+部署范围，除非其后端自证（ping + key 可读）并
+回退为不支持。registry 只存亲和性事实——
+路由/转发仍属于宿主，本仓库不允许任何 HTTP/LB/控制面
+逻辑。回滚 Redis 接线即可恢复 memory/file 形态，无需数据迁移。
+# 宿主执行计划桥接边界
 
-`orchestration/planbridge` may validate bounded descriptors and delegate exactly once to runner, teams, workflow or a private local composer/scheduler owner. It must not acquire a shared queue, create a worker, own retry/budget/terminal/recovery state, write `RuntimeRecorder`, or import MCP transports. `tool/diagnosticsreplay` consumes only bounded reference fixtures and never receives executable binding references.
+`orchestration/planbridge` 可以校验有界 descriptor，并向 runner、teams、workflow 或私有本地 composer/scheduler owner 精确委托一次。它不得获取共享队列、创建 worker、拥有 retry/budget/terminal/recovery 状态、写 `RuntimeRecorder` 或 import MCP 传输。`tool/diagnosticsreplay` 只消费有界 reference fixture，绝不接收可执行绑定引用。
 
-## Application outbox dispatch bridge（归档 166）
+## 应用 outbox 分发桥接（归档 166）
 
 `establish-application-outbox-mailbox-recovery-contract` 已交付 constructor-only 的 `application_outbox_dispatch.v1` bridge；`orchestration/outboxbridge` 接收受限的 reference-only descriptor，并且仅委托一个既有 target：`orchestration/mailbox` 继续拥有 publish/claim/ack/nack/requeue/delay/lease/DLQ，`orchestration/scheduler` 继续拥有 task/attempt/lease/retry/terminal/DLQ。bridge 不拥有 application outbox、业务 effect、cron/DST、业务授权、worker、lease、retry、terminal reducer、分布式事务或 diagnostics state。
 
 宿主保留 outbox confirmation 和 effect idempotency/CAS；dispatch accepted、target lifecycle、host effect evidence 与 host outbox confirmation 是独立事实。mailbox ack、scheduler 或 Run/Stream terminal、descriptor digest 和离线 replay 均不能推断业务提交。恢复保持 at-least-once，并分离 mailbox delivery retry、scheduler execution retry 与 host business-commit retry；如需诊断投影，仍只可经 `observability/event.RuntimeRecorder` 单写。停止构造该 bridge 即为回滚：保留 outbox/message/task/attempt/effect 事实，由宿主以幂等键对账。
-### Host capability manifest and mailbox plan bridge
+### 宿主能力清单与 mailbox 计划桥接
 
-`orchestration/planbridge` may read a bounded capability manifest and delegate a
-manifest-approved `mailbox_async` binding to `orchestration/mailbox`. It must not
-create a queue, worker loop, scheduler, lease/retry/DLQ owner, event journal or
-terminal reducer. Mailbox owns message/delivery/lease/attempt lifecycle; the host
-owns authority, write scope, effect namespace and business commit. Capability
-manifest evidence never substitutes for current admission. Spec 2 history/cursor
-replay is delegated to a concrete mailbox source reader; Spec 3 durable
-checkpoint restore is implemented only in the direct runner source. A separate
-configured `mailbox.NewContinuationWorker` is the sole mailbox handler restore
-owner: it seals pre-effect pause references and a registered resumer later
-continues the same message/delivery/lease/attempt after reauthorization. The
-bridge can only delegate that owner-bound path after exact manifest evidence;
-it never creates a handler, worker, lease, retry, or context-injection path.
-A resumer pause writes a successor checkpoint with generation and predecessor
-lineage without rerunning completed effects. The supported deployment is
-same-host single-writer sequential reopen; lifecycle-only workers, history
-replay, cross-machine/multi-writer stores and planbridge resumed execution
-remain unsupported.
+`orchestration/planbridge` 可以读取有界能力清单，并把
+清单批准的 `mailbox_async` 绑定委托给 `orchestration/mailbox`。它不得
+创建队列、worker 循环、scheduler、lease/retry/DLQ owner、事件 journal 或
+终态 reducer。Mailbox 拥有消息/投递/lease/attempt 生命周期；宿主
+拥有授权、写入范围、effect 命名空间与业务提交。能力
+清单证据绝不替代当前准入。Spec 2 的历史/cursor
+replay 委托给具体的 mailbox 来源读取器；Spec 3 的持久化
+checkpoint 恢复只在 direct runner source 中实现。独立
+配置的 `mailbox.NewContinuationWorker` 是唯一的 mailbox handler 恢复
+owner：它封存 effect 前暂停引用，注册的 resumer 随后在重新授权后
+继续同一条消息/投递/lease/attempt。该
+bridge 只能在该 owner 绑定路径具备精确清单证据后委托；
+它绝不创建 handler、worker、lease、retry 或 context 注入路径。
+resumer 暂停会写入带 generation 与 predecessor
+血缘的后继 checkpoint，且不重跑已完成的 effect。支持的部署为
+同机单写者顺序重开；仅生命周期 worker、历史
+replay、跨机/多写者 store 与 planbridge resumed 执行
+仍不受支持。
 
-### Native history source ownership
+### 原生历史来源所有权
 
-`core/types` owns bounded source-neutral history DTOs, typed errors and the
-`NativeEventHistoryReader` interface, with no storage or execution dependency.
-The existing `orchestration/mailbox` state/backend owns the first journal:
-monotonic source-local sequence, bounded reference facts, count-based retention,
-floor and cursor scope. FileStore atomically persists it with its existing
-snapshot; MemoryStore declares only process-local availability. No additional
-queue, scheduler, worker, journal service or lifecycle owner is introduced.
+`core/types` 拥有有界来源中立历史 DTO、类型化错误与
+`NativeEventHistoryReader` 接口，不依赖存储或执行。
+既有 `orchestration/mailbox` 状态/后端拥有第一份 journal：
+单调的来源本地序列、有界引用事实、基于计数的保留、
+floor 与 cursor 范围。FileStore 与其既有
+snapshot 一起原子持久化；MemoryStore 只声明进程内可用性。不引入额外
+队列、scheduler、worker、journal 服务或生命周期 owner。
 
-`ReadAfter` only snapshots retained state; it cannot mutate delivery, Flush a
-store, reclaim a lease, publish, retry, ack, resume/restore, invoke model/tool or
-write `RuntimeRecorder`. `host/eventadapter` remains a realtime callback
-projector with no journal/cursor ownership. `orchestration/planbridge` may
-project a matching concrete source's capability into the manifest, including
-source identity and retention/cursor facts; its dispatch path does not read or
-maintain history. `core/history` provides a source-neutral bounded primitive;
-runner/child/team/workflow owners may inject it explicitly, while their default
-paths still return unsupported and never invent callback or cross-source
-ordering. `tool/diagnosticsreplay`
-validates reference-only fixtures without constructing a mailbox owner or any
-execution dependency. History replay does not restore execution or prove a
-business commit.
-## Child continuation ownership
+`ReadAfter` 只对已保留状态做快照；它不能变更投递、Flush
+store、回收 lease、publish、retry、ack、resume/restore、调用 model/tool 或
+写 `RuntimeRecorder`。`host/eventadapter` 仍是实时 callback
+投影器，不拥有 journal/cursor。`orchestration/planbridge` 可以
+把匹配的具体 source 能力投影进清单，包括
+source 身份与保留/cursor 事实；其派发路径不读取或
+维护历史。`core/history` 提供来源中立的有界原语；
+runner/child/team/workflow owner 可以显式注入它，而其默认
+路径仍返回不支持，绝不发明 callback 或跨来源
+排序。`tool/diagnosticsreplay`
+校验 reference-only fixture，不构造 mailbox owner 或任何
+执行依赖。历史 replay 不恢复执行，也不证明
+业务提交。
+## 子任务延续所有权
 
-Composer may accept an injected child continuation store and source owner, but
-does not create a second scheduler, mailbox, or replay loop. Scheduler remains
-the task/attempt/lease/terminal owner; diagnostics replay remains read-only.
+Composer 可以接受注入的子任务延续 store 与 source owner，但
+不创建第二套 scheduler、mailbox 或 replay 循环。Scheduler 仍是
+task/attempt/lease/terminal 的 owner；diagnostics replay 仍为只读。
 
-## Durable store deployment ownership
+## 持久化存储部署所有权
 
-`core/history.ProjectionLedger` is an optional source-owner commit/evidence
-extension, not a second execution journal. It stores source event identity,
-digest, terminal evidence and opaque projection acknowledgements under the
-same local ownership boundary. A history replay can recover committed source
-facts after a consumer crash, but it cannot prove atomicity with Danny's
-business database or authorize a retry/resume. If the ledger commit is
-uncertain, the owner returns `ErrProjectionRecoveryRequired` and keeps the
-source effect fail-closed.
+`core/history.ProjectionLedger` 是可选的 source-owner 提交/证据
+扩展，不是第二份执行 journal。它在同一本地
+所有权边界内存储来源事件身份、digest、终态证据与
+不透明投影确认。历史 replay 可以在消费者崩溃后恢复已提交的
+来源事实，但不能证明与 Danny 业务数据库的原子性，
+也不能授权 retry/resume。若 ledger 提交
+不确定，owner 返回 `ErrProjectionRecoveryRequired`，并保持
+source effect fail-closed。
 
-`core/types` defines the detached deployment vocabulary; each source owner
-projects its own owner namespace, writer fence and transaction scope. FileStore
-and source journals remain same-host, single-writer, sequential-reopen by
-default. An owner may explicitly inject `core/sourcecoordination.File` for
-same-host multi-instance CAS and fencing; it does not add cross-machine
-guarantees. `core/checkpoint`, `core/history`,
-`orchestration/composer`, `orchestration/workflow` and `orchestration/mailbox`
-must reject foreign or stale writers and never infer distributed guarantees
-from a successful reopen. `planbridge` only validates and delegates these
-facts; it does not create a fence, coordinator, queue or unified store.
+`core/types` 定义分离的部署词汇；每个 source owner
+投影自己的 owner 命名空间、写入者 fence 与事务范围。FileStore
+与 source journal 默认仍为同机、单写者、顺序重开。owner 可以
+显式注入 `core/sourcecoordination.File` 以获得同机
+多实例 CAS 与 fencing；这不会增加跨机
+保证。`core/checkpoint`、`core/history`、
+`orchestration/composer`、`orchestration/workflow` 与 `orchestration/mailbox`
+必须拒绝外来或过期写入者，绝不因一次成功
+重开就推断分布式保证。`planbridge` 只校验并委托这些
+事实；它不创建 fence、协调器、队列或统一 store。
 
-`Journal.ReconcileProjection` is the only source-history recovery seam in this
-boundary. It accepts a detached fact already retained by that journal and
-writes only to its explicitly bound matching `ProjectionLedger`; it returns an
-explicit duplicate result and rejects foreign, conflicting, expired or gapped
-facts before mutation. It is projection-evidence repair, not execution restore
-or a substitute for the host's business transaction.
+`Journal.ReconcileProjection` 是该边界内唯一的来源历史恢复
+接缝。它接受该 journal 已保留的分离事实，并且
+只写入显式绑定的匹配 `ProjectionLedger`；它返回
+显式的重复结果，并在变更前拒绝外来、冲突、过期或缺口
+事实。这是投影证据修复，不是执行恢复，
+也不替代宿主的业务事务。
 
-## Attention projection boundary
+## 关注度投影边界
 
-`runtime/diagnostics.ProjectAttention` is a pure read model over caller-supplied
-RunRecords and reference-only owner evidence. It has no store/writer/execution
-dependency, and cannot decide authorization, confirm an effect or advance source
-progress. RuntimeRecorder remains the diagnostic single writer; source/effect
-facts remain with their respective host owners. See
-[attention diagnostics](guides/attention-diagnostics.md).
+`runtime/diagnostics.ProjectAttention` 是对调用方提供的
+RunRecord 与 reference-only owner 证据的纯读模型。它不依赖
+store/writer/执行，也不能决定授权、确认 effect 或推进 source
+进度。RuntimeRecorder 仍是诊断单写入口；source/effect
+事实仍归各自宿主 owner。参见
+[关注度诊断](guides/attention-diagnostics.md)。

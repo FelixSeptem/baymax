@@ -1,17 +1,17 @@
-# Performance Regression Policy
+# 性能回归策略
 
 更新时间：2026-03-24
 
-## Scope
+## 范围
 
 本策略用于评估运行时性能回归风险，覆盖 runner/tool/mcp、multi-agent 主链路与 diagnostics query 查询路径关键路径。
 
-## Baseline
+## 基线
 
 - 基线由主分支最近一次稳定 benchmark 结果生成。
 - 结果建议存储为 JSON 或 markdown 报告，并附测试环境信息（CPU、Go 版本、提交号）。
 
-### Runtime recorder baseline provenance
+### Runtime recorder 基线来源
 
 `scripts/diagnostics-query-benchmark-baseline.env` 中的两个 runtime recorder
 基线于 2026-10-16 刷新，来源为 `master`
@@ -19,7 +19,7 @@
 AMD Ryzen 7 7840HS w/ Radeon 780M Graphics（16 CPU）、`GOFLAGS=-p=1`，并使用
 门禁默认 `200ms` benchtime 的 11 次独立样本中位数。
 
-| Benchmark | ns/op | p95-ns/op | allocs/op |
+| 基准测试 | ns/op | p95-ns/op | allocs/op |
 | --- | ---: | ---: | ---: |
 | `BenchmarkRuntimeRecorderRunFinished` | 326370 | 1070000 | 2232 |
 | `BenchmarkRuntimeRecorderRunFinishedSandboxEnriched` | 334217 | 1009100 | 2714 |
@@ -27,7 +27,7 @@ AMD Ryzen 7 7840HS w/ Radeon 780M Graphics（16 CPU）、`GOFLAGS=-p=1`，并使
 本次只校准这两个已证实失配的主分支样本；诊断 query 的其他四项基线、所有
 12%/15% 回归阈值、默认 benchmark 参数和脚本判定逻辑均未改变。
 
-## Acceptance Rule (Relative Percentage)
+## 验收规则（相对百分比）
 
 - 吞吐类指标（越高越好）采用相对下降阈值：
   - `degradation_pct = (baseline - candidate) / baseline * 100`
@@ -40,7 +40,7 @@ AMD Ryzen 7 7840HS w/ Radeon 780M Graphics（16 CPU）、`GOFLAGS=-p=1`，并使
 
 超过阈值时，变更必须附带说明和缓解计划，或在评审中明确接受风险。
 
-## Required Benchmarks
+## 必需基准测试
 
 - `BenchmarkToolFanOutHighConcurrency`
 - `BenchmarkToolFanOutSlowCall`
@@ -114,7 +114,7 @@ pwsh -File scripts/check-context-production-hardening-benchmark-regression.ps1
 - `BAYMAX_CONTEXT_PRODUCTION_HARDENING_BENCH_MAX_DEGRADATION_PCT=5`
 - `BAYMAX_CONTEXT_PRODUCTION_HARDENING_BENCH_MAX_P95_DEGRADATION_PCT=8`
 
-## Reporting
+## 报告
 
 每次性能相关改动需提交：
 - 基线与候选对比表（相对百分比）

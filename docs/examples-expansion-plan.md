@@ -1,4 +1,4 @@
-# Examples Expansion Plan
+# 示例扩展计划
 
 更新时间：2026-03-30
 
@@ -22,7 +22,7 @@
 | `07-multi-agent-async-channel` | Multi-Agent + Structure + HITL Clarification | 展示单进程多代理协作、clarification await/resume 与异步通信 |
 | `08-multi-agent-network-bridge` | Multi-Agent + Structure（Network） | 展示基于 HTTP + JSON-RPC 2.0 的网络通信桥接 |
 
-## Phase R2 Batch (Foundational + Core Patterns)
+## 阶段 R2 批次（基础 + 核心模式）
 
 状态：已完成
 
@@ -44,7 +44,7 @@ R2 重点覆盖 Pattern：
 示例增强 backlog 统一收敛在：
 - `docs/development-roadmap.md` 的 `Examples Backlog` 小节
 
-## Phase R3 Batch (Advanced + Concurrency Patterns)
+## 阶段 R3 批次（进阶 + 并发模式）
 
 状态：已完成
 
@@ -71,7 +71,7 @@ R3 重点覆盖 Pattern：
 - `examples/10-hierarchical-structure`: 分层编排（planner/worker/validator）
 - `examples/11-map-reduce-large-batch`: 大批量任务切分与聚合优化
 
-## Style Guide (PocketFlow-inspired)
+## 风格指南（受 PocketFlow 启发）
 
 - 按难度渐进，确保每个示例都可独立运行。
 - 文档强调行为预期（并发、队列、取消、重试）。

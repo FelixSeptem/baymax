@@ -1,4 +1,4 @@
-# MCP Runtime Reliability Profiles
+# MCP 运行时可靠性 Profile
 
 更新时间：2026-03-11
 
@@ -6,7 +6,7 @@
 
 为 `mcp/http` 与 `mcp/stdio` 提供一致的可靠性策略入口，减少散装参数导致的行为漂移。
 
-## Profiles
+## Profile 列表
 
 - `dev`
   - 快速反馈优先，重试最少

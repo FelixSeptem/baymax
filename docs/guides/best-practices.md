@@ -2,9 +2,9 @@
 
 先读[设计原则](../architecture/design-principles.md)和[运行生命周期](../architecture/runtime-lifecycle.md)。本页给出接入时的操作建议；能力是否真的 supported 仍以 source owner、manifest 和[集成能力矩阵](integration.md)为准。
 
-## Durable continuation boundary
+## durable continuation 边界
 
-Enable durable continuation only with an explicitly configured source store and matching dependency profile/revision. The direct runner persists source-owned state and restores it in a new Engine after host revalidation and an atomic claim. Protect the store as execution data: bounded continuation material includes the normalized request and completed tool outcomes. Metadata, event-history cursor, callback replay, or re-running the parent are not substitutes. A claimed attempt without terminal/successor evidence is recovery-required, not permission to retry. Workflow and child/fanout continuation use their own source-owned stores and evidence; team, mailbox and planbridge resumed execution remain unsupported until their owners provide equivalent graph restore material.
+只有在显式配置了 source store 且 dependency profile/revision 匹配时才启用 durable continuation。direct runner 持久化 source-owned 状态，并在宿主重新校验和原子 claim 之后由新 Engine 恢复。应把 store 当作执行数据保护：有界 continuation material 包含 normalized request 与已完成的 tool outcome。metadata、event-history cursor、callback replay 或重新运行 parent 都不是替代方案。已 claim 但没有 terminal/successor evidence 的 attempt 属于 recovery-required，不构成重试许可。workflow 与 child/fanout continuation 使用各自 source-owned 的 store 与 evidence；在各自 owner 提供等价的 graph restore material 之前，team、mailbox 与 planbridge 的 resumed 执行仍不受支持。
 
 ## Host capability 与 mailbox plan bridge
 
@@ -35,7 +35,7 @@ fail closed。lease loss 不得通过重新 Run parent 恢复。
 直接事件的 EventID/TraceID 是 mapping reference，不是去重键；两条同 ID 回调都必须保留。并行 source 用独立 observer，不按时间戳生成全局 sequence。不合作 sink 会阻塞 source 回调；应响应独立 observer context 的 deadline，避免无界背压。sink error/timeout 可能发生在写入之后，必须作为 unconfirmed 处理，不能自动 retry。
 
 快照接受有界 JSON-compatible 数据和标准 `time.Time`，拒绝自定义 JSON/Text marshaler。新增公开语义（包括 additive/opt-in）须同步其维护文档、spec、正负测试和门禁；运行 [专用 contract gate](../../scripts/check-native-execution-event-contract.ps1) 和离线示例后再交付。
-## Retained history consumer
+## retained history 消费方
 
 需要 crash 后补投影时，先查询具体 source 的 `NativeEventHistoryReader.Capabilities` 并核验 `Supported/Durable`、namespace、sequence scope、retention/floor 与 cursor version，再读已确认 cursor 之后的页。FileStore 支持同一 snapshot 的同机单写顺序重开；MemoryStore 只保留进程内事实。runner/child/team/workflow 只有显式注入对应 owner journal 后才 supported；默认 execution path 与 callback observer 的存在不改变这一点。
 
@@ -43,9 +43,9 @@ fail closed。lease loss 不得通过重新 Run parent 恢复。
 
 history read 不能触发 delivery reclaim、业务写入或 diagnostics writer。page `Complete` 只表示本次已读至 retained tail；terminal 需要 source lifecycle evidence，mailbox ack/DLQ 不证明 effect committed。FileStore pending batch/失败持久化时 fail closed；由既有 owner 显式完成持久化，读取不会替宿主 Flush。验证与 [离线示例](../../examples/native-execution-events/README.md) 见 [contract index](../mainline-contract-test-index.md)；停止读取即可回滚，保留 source snapshot/cursor 以便对账。
 
-# Host plan bridge boundaries
+# 宿主计划桥接边界
 
-Treat `host_execution_plan.v1` as an opt-in compile-time consistency contract: always re-evaluate authorization, lease and remaining budget in `Binding.Admit` at activation. Do not treat a digest as authorization, a native terminal result as a business commit, or offline replay as Run resume. Keep callbacks/services in trusted bindings; their implementation cannot be authenticated by descriptor hashes. Roll back by ceasing bridge calls and using the native owner APIs; preserve task/checkpoint/outbox facts and reconcile effects through the host commit gate.
+把 `host_execution_plan.v1` 视为 opt-in 的编译期一致性 contract：在 activation 时始终于 `Binding.Admit` 中重新评估 authorization、lease 与剩余预算。不要把 digest 当作授权、把 native terminal 结果当作业务 commit，或把离线 replay 当作 Run resume。把 callback/service 保留在受信 binding 中；其实现无法通过 descriptor hash 认证。回滚方式是停止 bridge 调用并改用原生 owner API；保留 task/checkpoint/outbox 事实，并通过宿主 commit gate 对账 effect。
 
 ## Application outbox recovery（归档 166）
 

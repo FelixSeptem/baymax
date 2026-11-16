@@ -1,80 +1,80 @@
-# Versioning and Compatibility
+# 版本与兼容性
 
-## Versioning Policy
+## 版本策略
 
-This project uses Semantic Versioning notation (`MAJOR.MINOR.PATCH`) for release identification.
+本项目使用语义化版本号表示法（`MAJOR.MINOR.PATCH`）标识发布。
 
-- In the pre-`1.0.0` stage, version increments communicate change scope but do **not** imply strict compatibility guarantees.
-- `MAJOR`/`MINOR`/`PATCH` labels are best-effort signals for maintainers and users, not a compatibility contract before `1.0.0`.
-- Current governance posture stays in `0.x` and does **not** imply `1.0.0/prod-ready` commitments by default.
+- 在 pre-`1.0.0` 阶段，版本递增用于传达变更范围，但**不**意味着严格的兼容性保证。
+- `MAJOR`/`MINOR`/`PATCH` 标签是面向维护者与用户的最佳努力信号，在 `1.0.0` 之前不构成兼容性契约。
+- 当前治理姿态保持在 `0.x`，并且默认情况下 does **not** imply `1.0.0/prod-ready` commitments（即不构成此类承诺）。
 
-Pre-release identifiers (for example `-rc.1`) may be used before a stable release.
+在稳定发布之前，可以使用预发布标识符（例如 `-rc.1`）。
 
-## Pre-1.x Compatibility Posture
+## Pre-1.x 兼容性姿态
 
-Before `1.0.0`, this repository does **not** provide compatibility commitments for:
+在 `1.0.0` 之前，本仓库**不**对以下方面提供兼容性承诺：
 
-- Public API behavior.
-- Runtime config field shapes and accepted enum sets.
-- Diagnostics/event contract details.
+- 公开 API 行为。
+- 运行时配置字段形态与被接受的枚举集合。
+- 诊断/事件契约细节。
 
-Maintainers still aim to minimize unnecessary disruption and document meaningful behavior changes through changelog and release notes.
+维护者仍力求尽量减少不必要的破坏，并通过 changelog 与 release notes 记录有意义的行为变更。
 
-## Change Disclosure
+## 变更披露
 
-When a change has migration impact, maintainers SHOULD document:
+当变更具有迁移影响时，维护者 SHOULD 记录：
 
-- What changed.
-- Why it changed.
-- Suggested migration direction (if available).
+- 变更了什么。
+- 为什么变更。
+- 建议的迁移方向（如有）。
 
-`CHANGELOG.md` remains the primary disclosure entry.
+`CHANGELOG.md` 仍是主要的披露入口。
 
-## Maintenance Window
+## 维护窗口
 
-- Supported line: latest minor only.
-- Security and bug fixes are prioritized for the latest minor line; older minors are best-effort.
+- 支持线：仅最新 minor。
+- 安全与缺陷修复优先覆盖最新 minor 线；更旧的 minor 为尽力而为。
 
-## Go Version Baseline
+## Go 版本基线
 
-- Go language version: `1.26.0`; the security validation toolchain baseline is `1.26.10` or a later compatible patched release.
-- `go.mod` declares `toolchain go1.26.10`. With `GOTOOLCHAIN=auto`, Go selects or downloads that toolchain when needed; CI reads the same declaration through `go-version-file: go.mod`. A newer installed compatible toolchain may be selected.
-- Offline environments and `GOTOOLCHAIN=local` users must install the patched toolchain explicitly and confirm it with `go version`. Download or vulnerability-database access failures are verification failures, not successful scans.
-- Dependency remediation follows fresh strict `govulncheck ./...` results and the minimum compatible module graph required by fixed versions. A new advisory must be resolved without disabling strict scanning or changing quality thresholds.
+- Go 语言版本：`1.26.0`；安全校验工具链基线为 `1.26.10` 或更晚的兼容补丁版本。
+- `go.mod` 声明 `toolchain go1.26.10`。在 `GOTOOLCHAIN=auto` 下，Go 会在需要时选择或下载该工具链；CI 通过 `go-version-file: go.mod` 读取同一声明。也可能选中已安装的更新兼容工具链。
+- 离线环境与 `GOTOOLCHAIN=local` 用户必须显式安装该补丁工具链，并用 `go version` 确认。下载或漏洞数据库访问失败属于验证失败，而非扫描成功。
+- 依赖修复依据最新的严格 `govulncheck ./...` 结果与修复版本所需的最小兼容模块图。新的安全公告必须在不关闭严格扫描、不改变质量阈值的前提下解决。
 
-## Provider Compatibility Levels
+## Provider 兼容级别
 
-Current provider adapters:
+当前 provider 适配器：
 
 - `model/openai`
 - `model/anthropic`
 - `model/gemini`
 
-Compatibility levels:
+兼容级别：
 
-- `stable`: contract covered by mainline tests and documented behavior guarantees.
-- `experimental`: available but behavior surface may evolve quickly.
-- `internal`: not for external consumption.
+- `stable`：契约受主线测试覆盖并有文档化的行为保证。
+- `experimental`：可用，但行为面可能快速演进。
+- `internal`：不供外部使用。
 
-Current baseline classification:
+当前基线分类：
 
-- OpenAI/Anthropic/Gemini adapters: `stable` at repository contract level (`Generate`/`Stream` and error taxonomy mappings).
-- Provider-specific extended semantics: may evolve quickly in pre-1.x and are documented incrementally in docs/changelog.
+- OpenAI/Anthropic/Gemini 适配器：在仓库契约层面（`Generate`/`Stream` 与错误分类映射）为 `stable`。
+- Provider 特定的扩展语义：在 pre-1.x 阶段可能快速演进，并在 docs/changelog 中增量记录。
 
-## Documentation Source of Truth
+## 文档事实来源
 
-To avoid drift, governance policy is maintained in:
+为避免漂移，治理策略维护在：
 
-- This file (`docs/versioning-and-compatibility.md`)
-- `docs/development-roadmap.md` (pre-1 roadmap scope + proposal admission rules)
-- `README.md` (contributor-facing release snapshot)
-- `CHANGELOG.md` (release-by-release changes)
+- 本文件（`docs/versioning-and-compatibility.md`）
+- `docs/development-roadmap.md`（pre-1 路线图范围 + 提案准入规则）
+- `README.md`（面向贡献者的发布快照）
+- `CHANGELOG.md`（逐次发布变更）
 
-## Pre-1 Proposal Admission Baseline
+## Pre-1 提案准入基线（Pre-1 Proposal Admission Baseline）
 
-Before `1.0.0`, proposals are expected to stay bounded and reviewable:
+在 `1.0.0` 之前，提案应保持有界且可评审：
 
-- Capability additions are allowed in `0.x` when admission fields and quality-gate requirements are satisfied.
-- Mandatory fields: `Why now`, risk, rollback, docs impact, validation commands.
-- Objective category: each proposal maps to at least one bounded target category from roadmap governance.
-- Long-term platformization topics remain documented directions, not near-term execution scope.
+- Capability additions are allowed in `0.x`：只要满足准入字段与质量门禁要求，就允许新增能力。
+- 必填字段：`Why now`、风险、回滚、文档影响、验证命令。
+- 客观类别：每个提案至少映射到路线图治理中的一个有界目标类别。
+- 长期平台化议题仍作为已记录的方向，而非近期执行范围。

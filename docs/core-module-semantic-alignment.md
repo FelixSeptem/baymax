@@ -1,4 +1,4 @@
-# Core Module Semantic Alignment
+# 核心模块语义对齐
 
 更新时间：2026-03-30
 

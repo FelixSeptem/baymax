@@ -1,94 +1,94 @@
-# V1 Acceptance And Known Limitations
+# V1 验收与已知限制
 
 > 说明：本文件是能力清单参考，不构成 `1.0.0/prod-ready` 承诺；版本阶段口径以 `docs/development-roadmap.md` 与 `docs/versioning-and-compatibility.md` 为准。
 
-## Acceptance Checklist
+## 验收清单
 
-- Multi-turn tool-call loop runs in-process with bounded iteration and timeout policy.
-- Local tool dispatch supports schema validation, concurrency controls, and fail-fast/continue policy.
-- MCP stdio and HTTP adapters expose normalized `ToolResult` and aligned timeout/retry semantics.
-- Runtime emits versioned events with `run_id`, `iteration`, `call_id`, `trace_id`, and `span_id` correlation fields.
-- OTel spans are emitted for run/model/tool/mcp/skill paths and can be joined with event/log correlation IDs.
-- Streaming path preserves causal event ordering and does not drop model deltas in integration tests.
-- OpenAI streaming path uses official SDK native events with fail-fast termination and complete-tool-call-only emission.
-- Model layer supports minimal multi-provider non-streaming adapters (OpenAI/Anthropic/Gemini) through the same runner contract.
-- Model streaming path supports OpenAI/Anthropic/Gemini with aligned external event semantics and fail-fast behavior.
-- Provider capability discovery uses official SDK model metadata APIs when available and returns controlled `unknown` when capability cannot be inferred.
-- Runner performs model-step capability preflight and deterministic provider fallback by configured order; exhausted candidates fail fast with normalized model error.
-- Runtime config supports YAML + env + default precedence (`env > file > default`) with startup fail-fast validation.
-- Runtime diagnostics expose library APIs for recent run/MCP summaries and sanitized effective config snapshots.
-- Runtime diagnostics expose cross-run Action Timeline trend API with both `last_n_runs` and `time_window` modes.
-- Runtime diagnostics use single-writer event ingestion with idempotent run/skill dedup semantics.
-- Teams orchestration baseline is available as independent module (`orchestration/teams`) with deterministic `serial|parallel|vote` strategies, explicit task lifecycle states, and Run/Stream semantic equivalence.
-- Teams timeline reasons and metadata are normalized with `team.*` namespace and `team_id/agent_id/task_id` correlation fields.
-- Run diagnostics include Teams additive summary fields: `team_id`, `team_strategy`, `team_task_total`, `team_task_failed`, `team_task_canceled`.
-- Teams mixed local+remote execution is available via unified task model (`target=local|remote`), with remote timeline reasons `team.dispatch_remote/team.collect_remote` and Run/Stream semantic equivalence.
-- Run diagnostics include Teams remote additive summary fields: `team_remote_task_total`, `team_remote_task_failed`.
-- Workflow DSL baseline is available as independent module (`orchestration/workflow`) with schema parse/validate (`step/depends_on/condition/retry/timeout`), deterministic scheduling, bounded retry/timeout, and checkpoint/resume semantics.
-- Workflow timeline reasons and metadata are normalized with `workflow.*` namespace and `workflow_id/step_id` correlation fields.
-- Run diagnostics include Workflow additive summary fields: `workflow_id`, `workflow_status`, `workflow_step_total`, `workflow_step_failed`, `workflow_resume_count`.
-- Workflow supports A2A remote step kind (`kind=a2a`) under existing retry/timeout/checkpoint semantics, with timeline reason `workflow.dispatch_a2a`.
-- Run diagnostics include Workflow remote additive summary fields: `workflow_remote_step_total`, `workflow_remote_step_failed`.
-- Runtime config exposes composed-orchestration controls under existing domains (`teams.remote.*`, `workflow.remote.*`) with deterministic precedence `env > file > default`.
-- Distributed subagent scheduler baseline is available as independent module (`orchestration/scheduler`) with durable enqueue/claim/heartbeat/lease-expire/requeue semantics.
-- Scheduler/Subagent timeline reasons and metadata are normalized with `scheduler.*|subagent.*` namespace and `task_id/attempt_id` correlation fields.
-- Runtime config exposes scheduler/subagent controls under dedicated domains (`scheduler.*`, `scheduler.qos.*`, `scheduler.dlq.*`, `subagent.*`) with deterministic precedence `env > file > default`.
-- Scheduler QoS governance supports `fifo|priority` mode, fairness window, retry backoff (default-off), and dead-letter transfer with deterministic timeline reasons (`scheduler.qos_claim`, `scheduler.fairness_yield`, `scheduler.retry_backoff`, `scheduler.dead_letter`).
-- Run diagnostics include Scheduler/Subagent additive summary fields: `scheduler_backend`, `scheduler_queue_total`, `scheduler_claim_total`, `scheduler_reclaim_total`, `scheduler_qos_mode`, `scheduler_priority_claim_total`, `scheduler_fairness_yield_total`, `scheduler_retry_backoff_total`, `scheduler_dead_letter_total`, `subagent_child_total`, `subagent_child_failed`, `subagent_budget_reject_total`.
-- Composer recovery baseline is available with optional persisted recovery domain (`recovery.*`, default-off) and additive run summary marker `recovery_enabled`.
-- Library-first composer entrypoint is available as independent module (`orchestration/composer`) and can execute Run/Stream without host-side manual wiring of runner/workflow/teams/a2a/scheduler internals.
-- Composer-managed runs expose additive summary fields `composer_managed`, `scheduler_backend_fallback`, `scheduler_backend_fallback_reason` with compatibility-window semantics.
-- Scheduler/Subagent hot-reload in composer path applies on `next_attempt_only` boundaries and does not retroactively mutate in-flight attempt lease semantics.
-- Additive summary fields follow a compatibility window (`additive + nullable + default`); legacy consumers can ignore missing new fields and rely on nullable fallback defaults.
-- Skill trigger scoring defaults to lexical weighted-keyword strategy with `highest_priority` tie-break and low-confidence suppression enabled.
-- Skill trigger scoring supports optional `lexical_plus_embedding` enhancement via host embedding scorer extension, linear weighted fusion, and best-effort lexical fallback.
-- Skill trigger scoring lexical path supports deterministic `mixed_cjk_en` tokenization and dual semantic budget modes (`fixed|adaptive`), with default `adaptive` (`min_k=1/max_k=5/min_score_margin=0.08`) and fixed-mode top-k compatibility via `max_semantic_candidates`.
-- Runtime config exposes `skill.trigger_scoring.*` with `env > file > default` precedence and fail-fast validation.
-- Context Assembler baseline stage runs as pre-model hook on Run/Stream, enforces immutable prefix drift fail-fast, and writes append-only file journal.
-- Run diagnostics include baseline fields: `prefix_hash`, `assemble_latency_ms`, `assemble_status`, `guard_violation`.
-- Context Assembler supports staged routing (Stage1 -> conditional Stage2), configurable stage failure policy, and tail recap append semantics.
-- Run diagnostics include staged-routing fields: `assemble_stage_status`, `stage2_skip_reason`, `stage1_latency_ms`, `stage2_latency_ms`, `stage2_provider`, `recap_status`.
-- Context Assembler `agentic` routing is available via host callback, and callback failure classes (`missing|timeout|error|invalid`) fallback to `rules` under `best_effort_rules`.
-- Run diagnostics include agentic-routing additive fields: `stage2_router_mode`, `stage2_router_decision`, `stage2_router_reason`, `stage2_router_latency_ms`, `stage2_router_error`.
-- Stage2 external retriever supports capability-hint SPI extension and template-pack resolution with deterministic precedence (`profile defaults -> explicit overrides`) and `explicit_only` compatibility mode.
-- Run diagnostics include hint/template additive fields: `stage2_template_profile`, `stage2_template_resolution_source`, `stage2_hint_applied`, `stage2_hint_mismatch_reason`.
-- Runtime diagnostics expose Stage2 external provider-scoped trend API with fields `provider/window_start/window_end/p95_latency_ms/error_rate/hit_rate`.
-- Stage2 external trend threshold-hit signals are observational only and do not trigger automatic strategy actions in v1.
-- Context Assembler context-pressure memory control is enabled with tiered zones, dual thresholds, squash/prune/spill-swap behaviors, and Run/Stream semantic consistency checks.
-- Context Assembler context-pressure compaction supports `truncate|semantic` with default `truncate`; semantic path uses current model client and preserves `best_effort` fallback / `fail_fast` terminate semantics.
-- Context Assembler context-pressure semantic compaction quality gate and template controls are enabled (rule-based score + runtime template + embedding adapter for `openai|gemini|anthropic`, cosine-only in v1).
-- Context Assembler context-pressure reranker stage is available (default-off), supports provider-specific extension registration, and enforces provider/model threshold profile presence when enabled.
-- Context-pressure reranker threshold governance supports `enforce|dry_run` mode and deterministic `provider:model` rollout matching.
-- Run diagnostics include context-pressure compaction additive fields（完整字段矩阵见 `docs/runtime-config-diagnostics.md`）。
-- Offline context threshold-governance tuning toolkit is available via `cmd/context-threshold-governance-tuning` with stable schema version and minimal markdown report output.
-- Action Gate HITL H2 is enabled with default `require_confirm`, timeout-deny semantics, and Run/Stream equivalent deny/timeout behavior.
-- Clarification HITL H3 is enabled with native `await_user -> resumed -> canceled_by_user` lifecycle, structured `clarification_request` payload, and Run/Stream equivalent timeout-cancel behavior.
-- Action Gate H4 parameter-schema rules are enabled with operator + composite conditions (`AND/OR`), deterministic priority over keyword/tool decisions, and Run/Stream semantic equivalence.
-- Runner concurrency baseline R5 uses default `block` backpressure and exposes `cancel.propagated` / `backpressure.block` timeline reason semantics.
-- Runtime supports optional `drop_low_priority` backpressure for `local + mcp + skill` dispatch semantics with timeline reason `backpressure.drop_low_priority`.
-- Under `drop_low_priority`, a dispatch phase round with all calls dropped fails fast and preserves Run/Stream terminal semantic consistency.
-- Run diagnostics include concurrency baseline fields `cancel_propagated_count`, `backpressure_drop_count`, `backpressure_drop_count_by_phase`, and `inflight_peak`.
-- Timeline trend output is grouped by `phase+status` and includes `count_total`, `failed_total`, `canceled_total`, `skipped_total`, `latency_avg_ms`, and `latency_p95_ms`.
-- Runtime concurrency config includes `concurrency.cancel_propagation_timeout` with fail-fast validation and `env > file > default` precedence.
-- Cancel-storm benchmark output includes both `p95-ns/op` and `goroutine-peak` signals for regression comparison.
-- Context-pressure semantic compaction benchmark output includes latency baseline signals (`ns/op` + `p95-ns/op`) for relative regression comparison, including reranker-threshold-governance-enabled path.
-- R3 advanced tutorial examples (`05` to `08`) are present, runnable, and aligned with README/docs pattern navigation.
-- Quality gate includes repository hygiene checks (reject temp backup artifacts), and mainline contract test coverage is indexed for traceability.
+- 多轮工具调用循环在进程内运行，并具备有界迭代与超时策略。
+- 本地工具分发支持 schema 校验、并发控制以及 fail-fast/continue 策略。
+- MCP stdio 与 HTTP adapter 暴露归一化的 `ToolResult`，并具备对齐的超时/重试语义。
+- 运行时发出带版本的事件，包含 `run_id`、`iteration`、`call_id`、`trace_id` 与 `span_id` 关联字段。
+- 为 run/model/tool/mcp/skill 路径发出 OTel span，并可与事件/日志的关联 ID 连接。
+- 流式路径保持因果事件顺序，且在集成测试中不丢弃 model delta。
+- OpenAI 流式路径使用官方 SDK 原生事件，采用 fail-fast 终止且仅发出完整工具调用。
+- 模型层通过同一 runner 契约支持最小化的多 provider 非流式 adapter（OpenAI/Anthropic/Gemini）。
+- 模型流式路径支持 OpenAI/Anthropic/Gemini，外部事件语义对齐并具备 fail-fast 行为。
+- Provider 能力发现优先使用官方 SDK 的模型元数据 API；无法推断能力时返回受控的 `unknown`。
+- runner 执行模型步骤能力预检，并按配置顺序进行确定性的 provider 回退；候选耗尽时以归一化的模型错误 fail-fast。
+- 运行时配置支持 YAML + env + default 优先级（`env > file > default`），并在启动时 fail-fast 校验。
+- 运行时诊断提供库 API，用于最近的 run/MCP 摘要与脱敏后的有效配置快照。
+- 运行时诊断提供跨 run 的 Action Timeline 趋势 API，支持 `last_n_runs` 与 `time_window` 两种模式。
+- 运行时诊断使用单写者事件摄取，并具备幂等的 run/skill 去重语义。
+- Teams 编排基线以独立模块（`orchestration/teams`）提供，具备确定性的 `serial|parallel|vote` 策略、显式 task 生命周期状态以及 Run/Stream 语义等价。
+- Teams 的 timeline reason 与 metadata 以 `team.*` 命名空间归一化，并包含 `team_id/agent_id/task_id` 关联字段。
+- Run 诊断包含 Teams 增量 summary 字段：`team_id`、`team_strategy`、`team_task_total`、`team_task_failed`、`team_task_canceled`。
+- Teams 的本地 + 远程混合执行通过统一 task 模型（`target=local|remote`）提供，远程 timeline reason 为 `team.dispatch_remote/team.collect_remote`，并保持 Run/Stream 语义等价。
+- Run 诊断包含 Teams 远程增量 summary 字段：`team_remote_task_total`、`team_remote_task_failed`。
+- Workflow DSL 基线以独立模块（`orchestration/workflow`）提供，支持 schema 解析/校验（`step/depends_on/condition/retry/timeout`）、确定性调度、有界重试/超时以及 checkpoint/resume 语义。
+- Workflow 的 timeline reason 与 metadata 以 `workflow.*` 命名空间归一化，并包含 `workflow_id/step_id` 关联字段。
+- Run 诊断包含 Workflow 增量 summary 字段：`workflow_id`、`workflow_status`、`workflow_step_total`、`workflow_step_failed`、`workflow_resume_count`。
+- Workflow 在既有重试/超时/checkpoint 语义下支持 A2A 远程步骤类型（`kind=a2a`），timeline reason 为 `workflow.dispatch_a2a`。
+- Run 诊断包含 Workflow 远程增量 summary 字段：`workflow_remote_step_total`、`workflow_remote_step_failed`。
+- 运行时配置在既有域下暴露组合编排控制项（`teams.remote.*`、`workflow.remote.*`），优先级确定为 `env > file > default`。
+- 分布式 subagent scheduler 基线以独立模块（`orchestration/scheduler`）提供，具备持久化的 enqueue/claim/heartbeat/lease-expire/requeue 语义。
+- Scheduler/Subagent 的 timeline reason 与 metadata 以 `scheduler.*|subagent.*` 命名空间归一化，并包含 `task_id/attempt_id` 关联字段。
+- 运行时配置在专用域下暴露 scheduler/subagent 控制项（`scheduler.*`、`scheduler.qos.*`、`scheduler.dlq.*`、`subagent.*`），优先级确定为 `env > file > default`。
+- Scheduler QoS 治理支持 `fifo|priority` 模式、公平窗口、重试退避（默认关闭）与死信转移，并具备确定性的 timeline reason（`scheduler.qos_claim`、`scheduler.fairness_yield`、`scheduler.retry_backoff`、`scheduler.dead_letter`）。
+- Run 诊断包含 Scheduler/Subagent 增量 summary 字段：`scheduler_backend`、`scheduler_queue_total`、`scheduler_claim_total`、`scheduler_reclaim_total`、`scheduler_qos_mode`、`scheduler_priority_claim_total`、`scheduler_fairness_yield_total`、`scheduler_retry_backoff_total`、`scheduler_dead_letter_total`、`subagent_child_total`、`subagent_child_failed`、`subagent_budget_reject_total`。
+- Composer 恢复基线可用，包含可选的持久化恢复域（`recovery.*`，默认关闭）以及增量 run summary 标记 `recovery_enabled`。
+- library-first 的 composer 入口以独立模块（`orchestration/composer`）提供，无需宿主手工接线 runner/workflow/teams/a2a/scheduler 内部实现即可执行 Run/Stream。
+- Composer 管理的 run 暴露增量 summary 字段 `composer_managed`、`scheduler_backend_fallback`、`scheduler_backend_fallback_reason`，并遵循兼容窗口语义。
+- Composer 路径中的 Scheduler/Subagent 热更新在 `next_attempt_only` 边界生效，不会回溯修改 in-flight attempt 的租约语义。
+- 增量 summary 字段遵循兼容窗口（compatibility window）约定：`Additive summary fields follow a compatibility window`（`additive + nullable + default`）；旧版消费方可忽略缺失的新字段并依赖 nullable 回退默认值。
+- Skill 触发评分默认使用词法加权关键词策略，tie-break 为 `highest_priority`，并启用低置信度抑制。
+- Skill 触发评分支持可选的 `lexical_plus_embedding` 增强，经由宿主 embedding scorer 扩展、线性加权融合与 best-effort 词法回退实现。
+- Skill 触发评分的词法路径支持确定性的 `mixed_cjk_en` 分词与双语义预算模式（`fixed|adaptive`），默认 `adaptive`（`min_k=1/max_k=5/min_score_margin=0.08`），并可通过 `max_semantic_candidates` 兼容固定模式的 top-k。
+- 运行时配置暴露 `skill.trigger_scoring.*`，优先级为 `env > file > default` 并进行 fail-fast 校验。
+- Context Assembler 基线阶段作为 Run/Stream 的 pre-model hook 运行，对不可变前缀漂移执行 fail-fast，并写入仅追加的文件 journal。
+- Run 诊断包含基线段字段：`prefix_hash`、`assemble_latency_ms`、`assemble_status`、`guard_violation`。
+- Context Assembler 支持分级路由（Stage1 -> 条件性 Stage2）、可配置的 stage 失败策略以及 tail recap 追加语义。
+- Run 诊断包含分级路由字段：`assemble_stage_status`、`stage2_skip_reason`、`stage1_latency_ms`、`stage2_latency_ms`、`stage2_provider`、`recap_status`。
+- Context Assembler 的 `agentic` 路由通过宿主 callback 提供；callback 失败类别（`missing|timeout|error|invalid`）在 `best_effort_rules` 下回退到 `rules`。
+- Run 诊断包含 agentic 路由增量字段：`stage2_router_mode`、`stage2_router_decision`、`stage2_router_reason`、`stage2_router_latency_ms`、`stage2_router_error`。
+- Stage2 外部 retriever 支持能力提示 SPI 扩展与 template-pack 解析，优先级确定（`profile defaults -> explicit overrides`），并提供 `explicit_only` 兼容模式。
+- Run 诊断包含提示/模板增量字段：`stage2_template_profile`、`stage2_template_resolution_source`、`stage2_hint_applied`、`stage2_hint_mismatch_reason`。
+- 运行时诊断暴露以 provider 为范围的 Stage2 外部趋势 API，字段为 `provider/window_start/window_end/p95_latency_ms/error_rate/hit_rate`。
+- Stage2 外部趋势的阈值命中信号仅用于观察，在 v1 中不会触发自动策略动作。
+- Context Assembler 的 context-pressure memory 控制已启用，包含分层区域、双阈值、squash/prune/spill-swap 行为以及 Run/Stream 语义一致性检查。
+- Context Assembler 的 context-pressure 压缩支持 `truncate|semantic`，默认 `truncate`；semantic 路径使用当前 model client，并保留 `best_effort` 回退 / `fail_fast` 终止语义。
+- Context Assembler 的 context-pressure 语义压缩质量门禁与模板控制已启用（基于规则的评分 + 运行时模板 + `openai|gemini|anthropic` 的 embedding adapter，v1 仅用 cosine）。
+- Context Assembler 的 context-pressure reranker 阶段可用（默认关闭），支持按 provider 注册扩展，并在启用时强制要求 provider/model 阈值 profile 存在。
+- Context-pressure reranker 的阈值治理支持 `enforce|dry_run` 模式以及确定性的 `provider:model` 灰度匹配。
+- Run 诊断包含 context-pressure 压缩增量字段（完整字段矩阵见 `docs/runtime-config-diagnostics.md`）。
+- 离线 context 阈值治理调优工具通过 `cmd/context-threshold-governance-tuning` 提供，具备稳定 schema 版本与最小化 markdown 报告输出。
+- Action Gate HITL H2 已启用，默认 `require_confirm`，采用超时拒绝语义，并保持 Run/Stream 等价的拒绝/超时行为。
+- Clarification HITL H3 已启用，具备原生 `await_user -> resumed -> canceled_by_user` 生命周期、结构化 `clarification_request` 载荷以及 Run/Stream 等价的超时取消行为。
+- Action Gate H4 参数 schema 规则已启用，支持算子与组合条件（`AND/OR`），对关键词/工具决策具备确定性优先级，并保持 Run/Stream 语义等价。
+- Runner 并发基线 R5 默认使用 `block` 背压，并暴露 `cancel.propagated` / `backpressure.block` timeline reason 语义。
+- 运行时支持可选的 `drop_low_priority` 背压，作用于 `local + mcp + skill` 分发语义，timeline reason 为 `backpressure.drop_low_priority`。
+- 在 `drop_low_priority` 下，若某个分发阶段轮次的所有调用均被丢弃，则 fail-fast 并保持 Run/Stream 终态语义一致。
+- Run 诊断包含并发基线字段 `cancel_propagated_count`、`backpressure_drop_count`、`backpressure_drop_count_by_phase` 与 `inflight_peak`。
+- Timeline 趋势输出按 `phase+status` 分组，并包含 `count_total`、`failed_total`、`canceled_total`、`skipped_total`、`latency_avg_ms` 与 `latency_p95_ms`。
+- 运行时并发配置包含 `concurrency.cancel_propagation_timeout`，具备 fail-fast 校验与 `env > file > default` 优先级。
+- Cancel-storm benchmark 输出同时包含 `p95-ns/op` 与 `goroutine-peak` 信号，用于回归比较。
+- Context-pressure 语义压缩 benchmark 输出包含延迟基线信号（`ns/op` + `p95-ns/op`），用于相对回归比较，包括启用 reranker 阈值治理的路径。
+- R3 进阶教程示例（`05` 至 `08`）齐备、可运行，并与 README/docs 的模式导航对齐。
+- 质量门禁包含仓库卫生检查（拒绝临时备份产物），主线契约测试覆盖已建索引以便追溯。
 
-## Known Limitations (V1 Non-goals)
+## 已知限制（V1 非目标）
 
-- Distributed scheduler is baseline-only (single queue domain); no multi-tenant control-plane or global load-balancing.
-- Cross-session checkpoint/replay recovery is default-off (`recovery.enabled=false`) and requires explicit enablement; conflict policy is currently fixed to `fail_fast`.
-- No built-in multi-tenant control-plane, RBAC, or audit pipeline.
-- Skill semantic embedding scorer requires host-side registration; if missing or failing, runtime falls back to lexical scoring under best-effort policy.
-- MCP HTTP/stdio reliability profile is available, but tuning thresholds may still require environment-specific adjustment.
-- Hot reload updates runtime config atomically; invalid updates are rejected and rolled back to previous snapshot.
-- `mcp/stdio` pool sizes are fixed at initialization; hot reload does not dynamically resize existing pools in-place.
-- `golangci-lint` policy is baseline-first and may be tightened in later iterations.
-- Concurrency safety gate in CI is baseline and will be tightened with benchmark percentage thresholds in next phases.
-- Tool-call argument fragments are buffered internally and not exposed externally (complete-only contract).
-- Provider fallback is scoped to model-step boundary and does not support mid-stream provider switching.
-- Context Assembler Stage2 supports `file/http/rag/db/elasticsearch` via unified retriever SPI + HTTP adapter; provider-specific SDK adapters are deferred.
-- Context Assembler `agentic` 路由需要宿主注册 callback；未注册或 callback 失败时会按 `best_effort_rules` 回退到 `rules`。
-- Anthropic embedding path uses deterministic adapter fallback implementation in v1 baseline; quality may differ from official provider embeddings and should be tuned with corpus evidence.
+- 分布式 scheduler 仅为基线（单队列域）；不提供多租户控制面或全局负载均衡。
+- 跨 session 的 checkpoint/replay 恢复默认关闭（`recovery.enabled=false`），需要显式启用；冲突策略当前固定为 `fail_fast`。
+- 不内置多租户控制面、RBAC 或审计流水线。
+- Skill 语义 embedding scorer 需要宿主侧注册；缺失或失败时，运行时在 best-effort 策略下回退到词法评分。
+- MCP HTTP/stdio 可靠性 profile 可用，但调优阈值仍可能需要按环境调整。
+- 热更新原子地更新运行时配置；非法更新会被拒绝并回滚到上一快照。
+- `mcp/stdio` 连接池大小在初始化时固定；热更新不会就地动态调整现有池大小。
+- `golangci-lint` 策略以基线为先，后续迭代可能收紧。
+- CI 中的并发安全门禁为基线版本，后续阶段将以 benchmark 百分比阈值收紧。
+- 工具调用参数分片在内部缓冲，不对外暴露（仅完整调用的契约）。
+- Provider 回退限定在模型步骤边界，不支持流中途切换 provider。
+- Context Assembler Stage2 通过统一 retriever SPI + HTTP adapter 支持 `file/http/rag/db/elasticsearch`；provider 专属 SDK adapter 推迟实现。
+- Context Assembler 的 `agentic` 路由需要宿主注册 callback；未注册或 callback 失败时会按 `best_effort_rules` 回退到 `rules`。
+- Anthropic embedding 路径在 v1 基线中使用确定性的 adapter 回退实现；质量可能与官方 provider embedding 不同，应以语料证据调优。
 - Action Gate 参数规则当前为本地配置引擎（library-first）；未接入外部策略引擎（如 OPA），未提供 schema 自动推断。

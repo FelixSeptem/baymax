@@ -324,7 +324,7 @@ Baymax 已有 policy precedence、sandbox、allowlist、action gate 和 security
 - **goroutine 隔离**：启动成本低、共享内存方便，适合可信且轻量的协作者；故障隔离主要靠 context、recover 和协议边界。
 - **process 隔离**：地址空间、资源和权限边界更强，适合不可信扩展或需要独立生命周期的 Agent。
 
-### stdio JSON-RPC
+### stdio JSON-RPC（stdio 传输）
 
 子进程可以通过 stdin/stdout 传输 JSON-RPC：
 

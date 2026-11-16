@@ -1,4 +1,4 @@
-# Redis Coordination Guide
+# Redis 协调指南
 
 跨 pod 多实例部署的协调栈：分布式租约协调器、跨实例 mailbox、实时游标共享与
 实例亲和记录。默认姿态不变——没有任何 Redis 配置时，系统仍是单实例语义，

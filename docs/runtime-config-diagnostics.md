@@ -1,4 +1,4 @@
-# Runtime Config & Diagnostics API
+# 运行时配置与诊断 API
 
 > Host resume admission provenance：可选的原始 admission 引用、policy revision 与 source scope digest 由宿主可信记录提供，默认省略；不新增 env/file/hot-update 键或 QueryRuns 字段。漂移复用既有 host_resume 有限拒绝分类，拒绝不写入业务正文；RuntimeRecorder 保持唯一诊断写入口。详见 [恢复准入指南](guides/host-resume-admission.md)。
 
@@ -16,7 +16,7 @@ Team continuation 使用独立的显式 team owner/store。其恢复摘要必须
 
 跨 Provider handoff/stream-edge conformance 不新增配置键：继续使用现有 provider 与 capability admission 配置。Durable task/attempt workspace binding 与 completion safe-point ownership 同样不新增 runtime 配置键或 hot-update 分支，继续复用 scheduler/mailbox/recovery/runtime-input/snapshot 的既有 `env > file > default` 配置域。回滚只需移除对应 replay/gate 与 additive reference projection，不涉及配置或持久化迁移。诊断仅允许有界分类、digest、provider/mode/correlation 标识；不得记录 raw provider payload、reasoning body、credential、workspace content、completion body 或无界 stream content。
 
-## Native execution observer：constructor-only
+## 原生执行观察者：仅构造期注入
 
 `host/eventadapter.Options` 和 `core/types.NativeExecutionOptions` 只在构造时提供，不新增 env/file/hot-update 配置键，不修改 `env > file > default` 或原子回滚语义。默认 DeliveryTimeout 1 秒（0 选择默认、负值拒绝）；显式 NativeExecutionLimits 四项均为正整数，默认 scalar 1024 UTF-8 bytes、16 citations、host-reference JSON 8 KiB、projected event JSON 64 KiB。引用 namespace 固定，只携带 task/occurrence/plan/projection/knowledge-generation/citation references。
 
@@ -26,7 +26,7 @@ Observer Status 是有界集成反馈，无 payload/raw error：healthy/failed/c
 
 Dynamic action resume 的诊断字段为 additive、nullable、default-safe：`dynamic_action_count`、`dynamic_action_reference_digest`、`dynamic_action_checkpoint_id`、`dynamic_action_checkpoint_version`、`dynamic_action_checkpoint_digest`、`dynamic_action_pause_reason`、`dynamic_action_resume_attempt` 和 `dynamic_action_resume_admission`。这些字段只记录 opaque reference/checkpoint facts，不写入 PendingAction 业务正文；写入仍必须经过 `observability/event.RuntimeRecorder`。
 
-## 宿主恢复准入：constructor-only
+## 宿主恢复准入：仅构造期注入
 
 `runner.WithHostResumeVerifier(types.HostResumeVerifier)` 安装 `host_resume_admission.v1` source runner guard，默认不安装；显式安装 nil verifier 或缺可信 binding 时 fail-closed，不能由请求字段绕过。不新增 env/file/hot-update 配置键，不改变配置优先级/原子回滚。references 256 UTF-8 bytes、digests 128 bytes、request/result DTO JSON envelope 各 32 KiB，plan version 必须大于零；不影响既有协议限额。Go 常量为 `HostResumeMaxReferenceBytes`、`HostResumeMaxDigestBytes`、`HostResumeMaxEnvelopeBytes`。
 
@@ -42,7 +42,7 @@ Dynamic action resume 的诊断字段为 additive、nullable、default-safe：`d
 
 后续 bounded admission 增加 resolver material 固定限制：输入 role 1..64 有效 UTF-8 bytes（再保留既有规范化表示）、content 1..65536 有效 UTF-8 bytes，单次规范化 role+content 合计不超过 262144 bytes；越界或非法 UTF-8 时返回 `host_context.limit_exceeded` 并丢弃整组 transient materials。限制没有 env/file/hot-update 配置，不改变配置优先级，不写 RuntimeRecorder 或 QueryRuns。`provider_request_projection.v1` 的 opt-in `model_surface` 仅在 host 明确提供时保存 configuration/prompt/tool-schema 的 availability、有效 UTF-8 revision、canonical SHA-256 与 byte length（各 revision/digest 最大 256 bytes、length 最大 256 KiB、总 summary 最大 4 KiB）；缺省为 unavailable，不从 roles/tool order/capability 推断。raw 输入不持久化，replay-only drift 不授权或触发 effect。
 
-## 外部 source adapter：constructor-only
+## 外部 source adapter：仅构造期注入
 
 `host/sourceadapter` 通过 constructor 注入 metadata、source、consumer、store 和 options；不新增 env/file/hot-update 键。operation timeout 默认 5 秒，负值拒绝；单页和最近确认 receipt 窗口最多 200 条，payload 最多 64 KiB，reference 最多 256 UTF-8 bytes（kind 为 64），cursor token 最多 4096 bytes。cursor 与 source identity、identity namespace、cursor version 绑定，不能以 native callback ID 替代。
 
@@ -264,7 +264,7 @@ Health 仅返回有限分类、有界 reference 与饱和计数，不保留 payl
   - `diagnostics.cardinality.max_string_bytes` -> `BAYMAX_DIAGNOSTICS_CARDINALITY_MAX_STRING_BYTES`
   - `diagnostics.cardinality.overflow_policy` -> `BAYMAX_DIAGNOSTICS_CARDINALITY_OVERFLOW_POLICY`
 
-## YAML Schema（核心字段）
+## YAML 配置结构（核心字段）
 
 ```yaml
 mcp:
@@ -1117,11 +1117,11 @@ client := httpmcp.NewClient(httpmcp.Config{
 })
 ```
 
-## 诊断 API（Library Only）
+## 诊断 API（仅库接口）
 
-### Durable event-stream binding（additive）
+### Durable 事件流绑定（additive）
 
-Run diagnostics may include nullable `stream_subscription_id`, `stream_binding_phase`, `stream_binding_decision`, `stream_binding_reason`, `stream_binding_cursor_mode`, and `stream_binding_sequence_boundary`. These fields are emitted only through `observability/event.RuntimeRecorder`; cursor bodies, event payloads, and arbitrary subscriber metadata remain excluded from OTel/high-cardinality attributes.
+Run 诊断可包含可空的 `stream_subscription_id`、`stream_binding_phase`、`stream_binding_decision`、`stream_binding_reason`、`stream_binding_cursor_mode` 与 `stream_binding_sequence_boundary`。这些字段仅通过 `observability/event.RuntimeRecorder` 写入；cursor 正文、事件 payload 与任意订阅者元数据仍不进入 OTel/高基数属性。
 
 `runtime/config.Manager` 对外提供诊断读取与观测辅助接口（只读）：
 
@@ -1145,7 +1145,7 @@ Run diagnostics may include nullable `stream_subscription_id`, `stream_binding_p
 
 - `QueryTasks(ctx, query)`
 
-### Unified Query API（Run）
+### 统一查询 API（Run）
 
 过滤字段（多条件按 `AND` 组合）：
 - `run_id`
@@ -1166,7 +1166,7 @@ Run diagnostics may include nullable `stream_subscription_id`, `stream_binding_p
 - 合法但无匹配时返回空集合，不返回错误。
 - 合法但无匹配时也可表述为 `empty result set`（与“返回空集合”语义等价）。
 
-### Task Board Query API（Scheduler）
+### 任务看板查询 API（Scheduler）
 
 过滤字段（多条件按 `AND` 组合）：
 - `task_id`
@@ -1200,7 +1200,7 @@ Run diagnostics may include nullable `stream_subscription_id`, `stream_binding_p
   - `resolved_timeout`
   - `parent_budget_clamped`
 
-### Mailbox Query API
+### Mailbox 查询 API
 
 过滤字段（多条件按 `AND` 组合）：
 - `message_id`
@@ -1256,16 +1256,16 @@ Mailbox diagnostics additive 字段（Mailbox Runtime Wiring）：
   - Operation Profile + Timeout Resolution additive 字段：`effective_operation_profile`、`timeout_resolution_source`、`timeout_resolution_trace`、`timeout_parent_budget_clamp_total`、`timeout_parent_budget_reject_total`
   - Diagnostics Cardinality Budget + Truncation Governance additive 字段：`diagnostics_cardinality_budget_hit_total`、`diagnostics_cardinality_truncated_total`、`diagnostics_cardinality_fail_fast_reject_total`、`diagnostics_cardinality_overflow_policy`、`diagnostics_cardinality_truncated_field_summary`
 - 恢复与治理：`recovery_*`、`gate_*`、`await_count/resume_count/cancel_by_user_count`
-- Runtime Readiness（Runtime Readiness Preflight + Degradation/Readiness Admission Guard + Degradation Policy/Cross-Domain Primary Reason Arbitration/Arbitration Explainability + Secondary Reason/Arbitration Version Governance）：`runtime_readiness_status`、`runtime_readiness_finding_total`、`runtime_readiness_blocking_total`、`runtime_readiness_degraded_total`、`runtime_readiness_primary_code`、`runtime_primary_domain`、`runtime_primary_code`、`runtime_primary_source`、`runtime_primary_conflict_total`、`runtime_secondary_reason_codes`、`runtime_secondary_reason_count`、`runtime_arbitration_rule_version`、`runtime_arbitration_rule_requested_version`、`runtime_arbitration_rule_effective_version`、`runtime_arbitration_rule_version_source`、`runtime_arbitration_rule_policy_action`、`runtime_arbitration_rule_unsupported_total`、`runtime_arbitration_rule_mismatch_total`、`runtime_remediation_hint_code`、`runtime_remediation_hint_domain`、`runtime_readiness_admission_total`、`runtime_readiness_admission_blocked_total`、`runtime_readiness_admission_degraded_allow_total`、`runtime_readiness_admission_bypass_total`、`runtime_readiness_admission_mode`、`runtime_readiness_admission_primary_code`
-- ReAct（ReAct Loop + Tool-Calling Parity）：`react_enabled`、`react_iteration_total`、`react_tool_call_total`、`react_tool_call_budget_hit_total`、`react_iteration_budget_hit_total`、`react_termination_reason`、`react_stream_dispatch_enabled`
-- ReAct Plan Notebook + Plan Change Hook（ReAct Plan Notebook + Plan Change Hook）：`react_plan_id`、`react_plan_version`、`react_plan_change_total`、`react_plan_last_action`、`react_plan_change_reason`、`react_plan_recover_count`、`react_plan_hook_status`
-- Realtime Protocol + Interrupt/Resume（Realtime Protocol + Interrupt/Resume）：`realtime_protocol_version`、`realtime_event_seq_max`、`realtime_interrupt_total`、`realtime_resume_total`、`realtime_resume_source`、`realtime_idempotency_dedup_total`、`realtime_last_error_code`
-- Sandbox Egress + Adapter Allowlist（Sandbox Egress + Adapter Allowlist）：`sandbox_egress_action`、`sandbox_egress_violation_total`、`sandbox_egress_policy_source`、`adapter_allowlist_decision`、`adapter_allowlist_block_total`、`adapter_allowlist_primary_code`
-- Policy Precedence + Decision Trace（Policy Precedence + Decision Trace）：`policy_precedence_version`、`winner_stage`、`deny_source`、`tie_break_reason`、`policy_decision_path`
-- Budget Admission（Runtime Budget Admission）：`budget_snapshot`、`budget_decision`、`degrade_action`
-- Memory（Memory Provider SPI + Builtin Filesystem/Memory Governance）：`memory_mode`、`memory_provider`、`memory_profile`、`memory_contract_version`、`memory_query_total`、`memory_upsert_total`、`memory_delete_total`、`memory_error_total`、`memory_fallback_total`、`memory_fallback_reason_code`、`memory_scope_selected`、`memory_budget_used`、`memory_hits`、`memory_rerank_stats`、`memory_lifecycle_action`
-- Observability Export + Diagnostics Bundle（Observability Export + Diagnostics Bundle）：`observability_export_profile`、`observability_export_status`、`observability_export_error_total`、`observability_export_drop_total`、`observability_export_queue_depth_peak`、`diagnostics_bundle_total`、`diagnostics_bundle_last_status`、`diagnostics_bundle_last_reason_code`、`diagnostics_bundle_last_schema_version`
-- Adapter Health（Adapter Runtime Health Probe + Readiness Integration/Adapter Health Backoff + Circuit Governance）：`adapter_health_status`、`adapter_health_probe_total`、`adapter_health_degraded_total`、`adapter_health_unavailable_total`、`adapter_health_primary_code`、`adapter_health_backoff_applied_total`、`adapter_health_circuit_open_total`、`adapter_health_circuit_half_open_total`、`adapter_health_circuit_recover_total`、`adapter_health_circuit_state`、`adapter_health_governance_primary_code`
+- 运行时就绪（Runtime Readiness 预检 + 降级/就绪准入守卫 + 降级策略/跨域主因仲裁/仲裁可解释性 + 次因/仲裁版本治理）：`runtime_readiness_status`、`runtime_readiness_finding_total`、`runtime_readiness_blocking_total`、`runtime_readiness_degraded_total`、`runtime_readiness_primary_code`、`runtime_primary_domain`、`runtime_primary_code`、`runtime_primary_source`、`runtime_primary_conflict_total`、`runtime_secondary_reason_codes`、`runtime_secondary_reason_count`、`runtime_arbitration_rule_version`、`runtime_arbitration_rule_requested_version`、`runtime_arbitration_rule_effective_version`、`runtime_arbitration_rule_version_source`、`runtime_arbitration_rule_policy_action`、`runtime_arbitration_rule_unsupported_total`、`runtime_arbitration_rule_mismatch_total`、`runtime_remediation_hint_code`、`runtime_remediation_hint_domain`、`runtime_readiness_admission_total`、`runtime_readiness_admission_blocked_total`、`runtime_readiness_admission_degraded_allow_total`、`runtime_readiness_admission_bypass_total`、`runtime_readiness_admission_mode`、`runtime_readiness_admission_primary_code`
+- ReAct（ReAct 循环 + 工具调用对等）：`react_enabled`、`react_iteration_total`、`react_tool_call_total`、`react_tool_call_budget_hit_total`、`react_iteration_budget_hit_total`、`react_termination_reason`、`react_stream_dispatch_enabled`
+- ReAct 计划记事本 + 计划变更 Hook（ReAct Plan Notebook）：`react_plan_id`、`react_plan_version`、`react_plan_change_total`、`react_plan_last_action`、`react_plan_change_reason`、`react_plan_recover_count`、`react_plan_hook_status`
+- 实时协议 + 中断/续跑（Realtime Protocol + Interrupt/Resume）：`realtime_protocol_version`、`realtime_event_seq_max`、`realtime_interrupt_total`、`realtime_resume_total`、`realtime_resume_source`、`realtime_idempotency_dedup_total`、`realtime_last_error_code`
+- 沙箱出网 + Adapter 允许清单（Sandbox Egress + Adapter Allowlist）：`sandbox_egress_action`、`sandbox_egress_violation_total`、`sandbox_egress_policy_source`、`adapter_allowlist_decision`、`adapter_allowlist_block_total`、`adapter_allowlist_primary_code`
+- 策略优先级 + 决策追踪（Policy Precedence + Decision Trace）：`policy_precedence_version`、`winner_stage`、`deny_source`、`tie_break_reason`、`policy_decision_path`
+- 预算准入（Runtime Budget Admission）：`budget_snapshot`、`budget_decision`、`degrade_action`
+- 记忆（Memory Provider SPI + 内置文件系统/记忆治理）：`memory_mode`、`memory_provider`、`memory_profile`、`memory_contract_version`、`memory_query_total`、`memory_upsert_total`、`memory_delete_total`、`memory_error_total`、`memory_fallback_total`、`memory_fallback_reason_code`、`memory_scope_selected`、`memory_budget_used`、`memory_hits`、`memory_rerank_stats`、`memory_lifecycle_action`
+- 可观测性导出 + 诊断包（Observability Export + Diagnostics Bundle）：`observability_export_profile`、`observability_export_status`、`observability_export_error_total`、`observability_export_drop_total`、`observability_export_queue_depth_peak`、`diagnostics_bundle_total`、`diagnostics_bundle_last_status`、`diagnostics_bundle_last_reason_code`、`diagnostics_bundle_last_schema_version`
+- Adapter 健康（运行期健康探针 + 就绪集成/健康退避 + 熔断治理）：`adapter_health_status`、`adapter_health_probe_total`、`adapter_health_degraded_total`、`adapter_health_unavailable_total`、`adapter_health_primary_code`、`adapter_health_backoff_applied_total`、`adapter_health_circuit_open_total`、`adapter_health_circuit_half_open_total`、`adapter_health_circuit_recover_total`、`adapter_health_circuit_state`、`adapter_health_governance_primary_code`
 - 并发与背压：`cancel_propagated_count`、`backpressure_drop_count*`、`inflight_peak`
 - Timeline 聚合：`timeline_phases.<phase>.*`
 
@@ -1276,11 +1276,11 @@ Mailbox diagnostics additive 字段（Mailbox Runtime Wiring）：
 
 Compatibility Window (additive summary fields)
 - 兼容窗口规则：`additive + nullable + default`
-- missing additive fields resolve to documented default values
-- unknown future additive fields are safely ignored
-- pre-existing field semantics remain unchanged
+- 缺失的 additive 字段按下述默认值解释
+- 未来未知的 additive 字段会被安全忽略
+- 既有字段语义保持不变
 
-Composed summary additive fields（contract markers）：
+编排聚合摘要 additive 字段（contract markers）：
 - `composer_managed`
 - `scheduler_backend_fallback`
 - `scheduler_backend_fallback_reason`
@@ -1415,7 +1415,7 @@ Composed summary additive fields（contract markers）：
 
 ## 诊断回放（D1 + Readiness-Timeout-Health Replay Fixture + Cross-Domain Primary Reason Arbitration + Arbitration Explainability + Secondary Reason + Arbitration Version Governance + Memory Provider SPI + Builtin Filesystem + Observability Export + Diagnostics Bundle + ReAct Loop + Tool-Calling Parity + Sandbox Egress + Adapter Allowlist + Policy Precedence + Decision Trace + Memory Governance + Runtime Budget Admission + Lifecycle Hooks + Tool Middleware + Unified State/Session Snapshot + ReAct Plan Notebook + Plan Change Hook + Realtime Protocol + Interrupt/Resume + Sandbox Lifecycle Success Cost Evidence）
 
-### Sandbox Lifecycle Success Cost Evidence（reference-only）
+### Sandbox 生命周期成功成本证据（仅引用）
 
 `sandbox_lifecycle_success_cost_evidence.v1` 是离线、host-supplied 的 evidence/replay 合同，不是 runtime 配置或诊断持久化字段。它只归一化 opaque invocation/session reference、backend/profile identity、`per_call|per_session`、`acquire|launch|execute|retry|release|recover` phase、bounded duration/resource bucket、retry ordinal、terminal outcome 与 Run/Stream parity。
 
@@ -1425,21 +1425,21 @@ Composed summary additive fields（contract markers）：
 - 本合同不新增 `security.sandbox.*` 配置、不写 `RuntimeRecorder`、不创建 sandbox executor/backend/platform driver/proxy/service account/global session store，也不改变 readiness/admission/terminal/runtime model selection。
 - 证据与门禁映射：`tool/diagnosticsreplay/sandbox_lifecycle_success_cost_evidence.go`、`tool/diagnosticsreplay/testdata/sandbox_lifecycle_success_cost_evidence.v1.json`、`tool/contributioncheck/sandbox_lifecycle_success_cost_evidence_boundary_test.go`、`scripts/check-sandbox-lifecycle-success-cost-evidence-contract.sh/.ps1`。
 
-Agent Runtime Protocol additive projection（`agent_runtime_protocol.v1`）：
-- canonical references: `session_id`、`run_id`、`step_id`、`parent_step_id`、`event_id`、`causation_id`、`artifact_id`、`checkpoint_id`；
-- Run states: `submitted`、`working`、`input_required`、`completed`、`failed`、`canceled`；
-- Event mapping preserves realtime `seq`/dedup/cursor only for `source=realtime`; standard/timeline events never receive synthetic realtime sequence;
-- Artifact/Checkpoint are reference-only and reuse isolate-handoff and `state_session_snapshot.v1` source-of-truth semantics;
-- replay fixture: `integration/testdata/diagnostics-replay/agent-runtime-protocol/success.json`；drift classifications: `agent_runtime_protocol_schema_mismatch`、`agent_runtime_protocol_drift`、`agent_runtime_protocol_lineage_drift`；
-- capability/context/admission fields are additive and nullable: `protocol_profile_version`、`protocol_capability_decision`、`protocol_capability_reason`、`protocol_admission_policy`、`protocol_admission_decision`、`protocol_admission_reason`；they are parsed only by `observability/event.RuntimeRecorder`;
-- extension lifecycle fields are additive and nullable: `extension_name`、`extension_generation`、`extension_phase`、`extension_reason`、`extension_source`、`extension_digest`；unknown or missing values preserve default compatibility and lifecycle events are parsed only through `RuntimeRecorder`.
+Agent Runtime Protocol additive 投影（`agent_runtime_protocol.v1`）：
+- canonical 引用：`session_id`、`run_id`、`step_id`、`parent_step_id`、`event_id`、`causation_id`、`artifact_id`、`checkpoint_id`；
+- Run 状态：`submitted`、`working`、`input_required`、`completed`、`failed`、`canceled`；
+- 仅对 `source=realtime` 的事件映射保留 realtime `seq`/去重/cursor；standard/timeline 事件永不被赋予合成的 realtime sequence；
+- Artifact/Checkpoint 仅作引用，复用 isolate-handoff 与 `state_session_snapshot.v1` 的事实源语义；
+- replay fixture：`integration/testdata/diagnostics-replay/agent-runtime-protocol/success.json`；drift 分类：`agent_runtime_protocol_schema_mismatch`、`agent_runtime_protocol_drift`、`agent_runtime_protocol_lineage_drift`；
+- capability/context/admission 字段为 additive 且可空：`protocol_profile_version`、`protocol_capability_decision`、`protocol_capability_reason`、`protocol_admission_policy`、`protocol_admission_decision`、`protocol_admission_reason`；它们仅由 `observability/event.RuntimeRecorder` 解析；
+- extension 生命周期字段为 additive 且可空：`extension_name`、`extension_generation`、`extension_phase`、`extension_reason`、`extension_source`、`extension_digest`；未知或缺失值保持默认兼容，生命周期事件仅通过 `RuntimeRecorder` 解析。
 - external extension authoring conformance 使用 `external_extension_authoring.v1` 离线 fixture；不新增 runtime 配置键。结果字段仅包含 bounded `status`、`phase`、`reason_code`、`field`、`expected`、`actual`、`remediation`，不得写入源码、凭据、reasoning、workspace 或无界 payload。
-- capability negotiation defaults to `fail_fast`, reuses adapter required/optional semantics, and classifies profile mismatch as `protocol.capability.profile_mismatch`;
-- Session context is reference-only and bounded by participant/agent count, allowlisted scalar metadata, key/value length, and serialized-size limits; same-Session admission is a source-owned `reject|serialize|branch|optimistic|unknown` projection and never creates a queue, lock, branch, cancellation policy, or persistence store;
-- Embedded host correlation introduces no runtime configuration keys. Host admission, pending-close, delivery, correlation, and source-control observations are bounded standard events projected by `observability/event.RuntimeRecorder`; cursor bodies, raw frames, and arbitrary payloads are excluded. A recorded host delivery drop uses the existing durable Realtime `drop_with_record` source policy only for source-declared `delta` projections; no EventSink, direct Runner callbacks, and non-delta events remain non-droppable. Host disconnect does not mutate source Run state.
-- OTel adds `agent.protocol.profile_version`、`agent.protocol.capability_decision` and `agent.protocol.admission_*` attributes with empty values omitted; diagnostics still use the single RuntimeRecorder write path.
-- checkpoint/workspace provenance adds nullable `protocol_checkpoint_relation`、`protocol_checkpoint_parent_id`、`protocol_checkpoint_branch_id`、`protocol_checkpoint_restore_source`、`protocol_checkpoint_replay_key`、`protocol_workspace_id`、`protocol_workspace_change_set_id` 和 `protocol_workspace_integrity_drift_reason`; OTel only records bounded relation/restore/provenance state and drift reason, never workspace contents or raw integrity values.
-- provenance replay fixture: `agent_runtime_protocol_checkpoint_provenance.v1`; canonical drift classes include lineage/schema/branch/replay drift, workspace provenance/integrity drift, and Run/Stream provenance parity drift.
+- capability negotiation 默认 `fail_fast`，复用 adapter 的 required/optional 语义，并将 profile mismatch 归类为 `protocol.capability.profile_mismatch`；
+- Session context 仅作引用，并受参与者/agent 数量、允许列表标量元数据、键值长度与序列化大小上限约束；同 Session 准入是 source-owned 的 `reject|serialize|branch|optimistic|unknown` 投影，绝不创建队列、锁、分支、取消策略或持久化存储；
+- 嵌入式 host correlation 不引入 runtime 配置键。Host 准入、pending-close、投递、correlation 与 source-control 观测均为经 `observability/event.RuntimeRecorder` 投影的有界标准事件；cursor 正文、raw frame 与任意 payload 均被排除。已记录的 host 投递丢弃仅在 source 声明为 `delta` 投影时使用既有 durable Realtime `drop_with_record` source 策略；不含 EventSink、不直连 Runner callback，非 delta 事件仍不可丢弃。Host 断连不会修改 source Run 状态。
+- OTel 新增 `agent.protocol.profile_version`、`agent.protocol.capability_decision` 与 `agent.protocol.admission_*` 属性，空值省略；诊断仍走 RuntimeRecorder 单写入口。
+- checkpoint/workspace provenance 新增可空字段 `protocol_checkpoint_relation`、`protocol_checkpoint_parent_id`、`protocol_checkpoint_branch_id`、`protocol_checkpoint_restore_source`、`protocol_checkpoint_replay_key`、`protocol_workspace_id`、`protocol_workspace_change_set_id` 和 `protocol_workspace_integrity_drift_reason`；OTel 仅记录有界的 relation/restore/provenance 状态与 drift reason，绝不记录 workspace 内容或原始完整性值。
+- provenance replay fixture：`agent_runtime_protocol_checkpoint_provenance.v1`；canonical drift 分类包括 lineage/schema/branch/replay drift、workspace provenance/integrity drift 与 Run/Stream provenance parity drift。
 - gate: `scripts/check-agent-runtime-protocol-contract.sh/.ps1`，并已接入 `check-quality-gate.sh/.ps1`；`control_plane_absent` 是阻断断言。
 
 离线回放命令：
@@ -1621,7 +1621,7 @@ go run ./cmd/diagnostics-replay -input diagnostics.json
 
 详细使用说明见：`docs/diagnostics-replay.md`。
 
-## CA3 Token Count 职责分工
+## CA3 Token 计数职责分工
 
 - `context/assembler` 负责“何时计数”的策略决策（如 `sdk_preferred`、`small_delta_tokens`、`sdk_refresh_interval`）。
 - `model/*` 负责“如何计数”的 provider 具体实现与 SDK 对接。
@@ -1641,7 +1641,7 @@ reason code 命名保持按域稳定扩展：
 - a2a / scheduler / recovery：如 `a2a.submit`、`scheduler.claim`、`scheduler.awaiting_report`、`scheduler.async_reconcile`、`scheduler.async_timeout`、`scheduler.async_late_report`、`recovery.restore`
 - hitl：如 `hitl.await_user`、`hitl.resumed`
 
-Composed reason contract markers（必须保持字面稳定）：
+编排 reason 契约标记（必须保持字面稳定）：
 - teams: `team.dispatch_remote`、`team.collect_remote`、`team.handoff`、`team.delegation`、`team.aggregation`
 - workflow: `workflow.dispatch_a2a`、`workflow.handoff`、`workflow.delegation`、`workflow.aggregation`
 - a2a async: `a2a.async_submit`、`a2a.async_report_deliver`、`a2a.async_report_retry`、`a2a.async_report_dedup`、`a2a.async_report_drop`
@@ -1651,7 +1651,7 @@ Composed reason contract markers（必须保持字面稳定）：
 - `action.timeline` 为增量事件，不替换既有 `run.* / model.* / tool.* / skill.*` 事件。
 - timeline 聚合沿用 single-writer + idempotency 口径，replay/duplicate 不重复累计。
 
-## 诊断写入口径（Single Writer + Idempotency）
+## 诊断写入口径（单写入口 + 幂等）
 
 - 统一写入入口：`observability/event.RuntimeRecorder`。
 - `core/runner`、`skill/loader` 负责产生标准事件，不直接落库诊断。
@@ -1882,18 +1882,18 @@ Sandbox Rollout + Health/Capacity Governance 追加 rollout-governance diagnosti
 - freeze：`sandbox_freeze_state`、`sandbox_freeze_reason_code`
 - capacity：`sandbox_capacity_action`、`sandbox_capacity_queue_depth`、`sandbox_capacity_inflight`
 
-Sandbox Execution Isolation/Sandbox Rollout + Health/Capacity Governance 门禁与 required-check 暴露：
+沙箱执行隔离/沙箱 rollout + 健康/容量治理门禁与 required-check 暴露：
 
 - sandbox contract gate：
   - Linux/macOS: `bash scripts/check-security-sandbox-contract.sh`
   - Windows: `pwsh -File scripts/check-security-sandbox-contract.ps1`
-- sandbox rollout governance gate（Sandbox Rollout + Health/Capacity Governance）：
+- 沙箱 rollout 治理门禁（Sandbox Rollout + Health/Capacity Governance）：
   - Linux/macOS: `bash scripts/check-sandbox-rollout-governance-contract.sh`
   - Windows: `pwsh -File scripts/check-sandbox-rollout-governance-contract.ps1`
-- sandbox executor offline conformance harness：
+- sandbox executor 离线一致性验证 harness：
   - Linux/macOS: `bash scripts/check-sandbox-executor-conformance.sh`
   - Windows: `pwsh -File scripts/check-sandbox-executor-conformance.ps1`
-- mainstream sandbox external executor conformance gate：
+- 主流 sandbox 外部 executor 一致性门禁：
   - Linux/macOS: `bash scripts/check-sandbox-external-executor-conformance.sh`
   - Windows: `pwsh -File scripts/check-sandbox-external-executor-conformance.ps1`
 - CI Job: `security-sandbox-gate`（仅 PR 触发，可配置 branch-protection required check）
@@ -1913,7 +1913,7 @@ Sandbox Egress + Adapter Allowlist 配置域：
 - `adapter.allowlist.entries`（`adapter_id/publisher/version/signature_status`）
 - `adapter.allowlist.on_unknown_signature`（`deny|allow_and_record`）
 
-Sandbox Egress + Adapter Allowlist readiness/admission canonical findings：
+沙箱出网 + Adapter 允许清单在就绪/准入上的规范化结论（canonical findings）：
 - `sandbox.egress.policy_invalid`
 - `sandbox.egress.allowlist_invalid`
 - `sandbox.egress.rule_conflict`
@@ -2241,57 +2241,27 @@ Realtime Protocol + Interrupt/Resume gate 与 required-check 暴露：
 
 ## 热更新语义
 
-### Runtime steering/follow-up diagnostics
+### Runtime steering/follow-up 诊断
 
 Steering/follow-up 不新增 runtime 配置键，沿用固定的 `env > file > default` 配置域。输入 admission、safe-point apply/not-applied、duplicate/stale、disconnect、queue pressure、promotion 与 terminal-race facts 只能通过 `observability/event.RuntimeRecorder` 进入既有 bounded diagnostics projection；raw input payload、cursor、frame body、Session history 与 provider request 不写入 RunRecord 或 OTel 高基数字段。历史事件缺少这些事实时保持 additive/nullable/default 兼容。
 
-### Provider/model capability catalog and credential preflight
+### Provider/model 能力目录与凭证预检
 
-`runtime.provider_catalog.*` is disabled by default and resolves with
-`env > file > default` precedence. When enabled, startup MUST fail fast for a
-duplicate normalized provider/model identity, malformed capability, nonpositive
-context window, invalid fallback target, or invalid credential-preflight
-policy. A reload validates the whole candidate catalog before publication; an
-invalid candidate keeps the preceding complete catalog snapshot atomically.
+`runtime.provider_catalog.*` 默认关闭，并按 `env > file > default` 优先级解析。启用后，若出现重复的归一化 provider/model identity、非法 capability、非正的 context window、非法 fallback target 或非法 credential-preflight policy，启动必须 fail-fast。热更新在发布前校验整个候选目录；非法候选会原子地保留上一份完整 catalog 快照。
 
-Catalog and credential evidence are host supplied. The runtime does not perform
-remote discovery, background refresh, credential storage, or credential probes.
-Evidence retains only normalized provider identity, `available|missing|invalid|
-unverified` status, and a bounded canonical reason. Credentials, endpoints,
-tokens, raw provider responses, and validation payloads are excluded from
-configuration, events, diagnostics, and replay fixtures.
+Catalog 与凭证证据均由宿主提供。runtime 不执行远程发现、后台刷新、凭证存储或凭证探测。证据仅保留归一化 provider identity、`available|missing|invalid|unverified` 状态与有界 canonical reason。凭证、endpoint、token、raw provider 响应与校验 payload 均不进入配置、事件、诊断与 replay fixture。
 
-`RunRecord` will add nullable/default-compatible projections for catalog
-version, normalized provider/model identity, selected fallback, required and
-optional capability outcome, credential status, and ordered reason codes. Only
-`observability/event.RuntimeRecorder` writes these projections. Each admitted
-Run or Stream retains its catalog generation snapshot; later valid reloads
-affect only later admissions.
+`RunRecord` 将新增 nullable/default 兼容投影，覆盖 catalog version、归一化 provider/model identity、选中的 fallback、required 与 optional capability 结果、credential status 与有序 reason code。这些投影仅由 `observability/event.RuntimeRecorder` 写入。每次获准的 Run 或 Stream 保留其 catalog generation 快照；后续有效热更新只影响后续准入。
 
-The `model_catalog_routing_admission.v1` audit is offline and host-supplied. It
-does not add a runtime configuration key or discovery lifecycle. Exact-identity
-admission reports multiple independently admissible candidates as bounded
-`provider.catalog.audit.ambiguous_selection`; the opt-in pure resolver is only
-used after that audit evidence and consumes the supplied snapshot, candidates and
-policy without network, filesystem, clock, credential-probe or provider SDK side
-effects. Fixture/replay evidence is stored outside `RunRecord`; no new
-diagnostic fields are required by this change.
+`model_catalog_routing_admission.v1` 审计是离线、由宿主提供的。它不新增 runtime 配置键或发现生命周期。精确身份准入会把多个可独立准入的候选报告为有界 `provider.catalog.audit.ambiguous_selection`；可选启用的纯 resolver 仅在该审计证据之后使用，并消费给定的 snapshot、candidates 与 policy，不产生网络、文件系统、时钟、凭证探测或 provider SDK 副作用。Fixture/replay 证据存放在 `RunRecord` 之外；本次变更不要求新增诊断字段。
 
 - 触发机制：监听配置文件变更。
 - 执行路径：`parse -> validate -> build snapshot -> atomic swap`。
 - 失败策略：任一步失败则拒绝本次更新，保留旧快照，并写入 reload 诊断记录。
 
-### Model route intent admission evidence
+### Model route intent 准入证据
 
-`model_route_intent_admission.v1` is a reference-only comparison between an
-explicit host route intent and existing catalog/admission facts. Its verdict is
-one of `satisfied`, `route-gap-confirmed`, or `insufficient-evidence`; it does
-not authorize runtime model selection or add a configuration key. The evidence
-projection is bounded to normalized identities, catalog generation, status,
-capability/credential summaries, parity facts, and stable reason codes. It
-rejects endpoint, credential material, raw provider payload, prompt, reasoning,
-and unbounded body data. Replay is offline and idempotent, with historical
-optional fields defaulted and unknown fields ignored.
+`model_route_intent_admission.v1` 是对显式 host route intent 与既有 catalog/admission 事实的只读比较。其 verdict 为 `satisfied`、`route-gap-confirmed` 或 `insufficient-evidence` 之一；它不授权 runtime model selection，也不新增配置键。证据投影限制为归一化 identity、catalog generation、status、capability/credential 摘要、parity 事实与稳定 reason code。它拒绝 endpoint、credential 材料、raw provider payload、prompt、reasoning 与无界正文数据。Replay 离线且幂等，历史可选字段取默认值，未知字段被忽略。
 
 ## 限制
 
@@ -2325,119 +2295,69 @@ mgr, err := runtimeconfig.NewManager(runtimeconfig.ManagerOptions{FilePath: "run
 
 回放 fixture：`tool/diagnosticsreplay/testdata/terminal_outcomes.json`。专用门禁：`scripts/check-terminal-outcome-contract.sh` / `scripts/check-terminal-outcome-contract.ps1`。
 
-## Event Stream Terminal Recovery
+## 事件流终态恢复
 
-Event stream terminal recovery is an opt-in, transport-neutral projection. Realtime owns event history, accepted cursors, ordering, deduplication, retention, disconnect, and slow-consumer results; `core/types` only validates and normalizes bounded source input. Observer states are `catching_up`、`live`、`disconnected`、`stopped`、`terminal_available`、`expired`、`gap` 和 `backpressure`. Disconnect or stop never changes a Run state and never triggers retry/resume.
+Event stream 终态恢复是一种可选启用、与传输无关的投影。Realtime 负责事件历史、已接受 cursor、排序、去重、保留、断连与慢消费者结果；`core/types` 仅校验并归一化有界 source 输入。Observer 状态为 `catching_up`、`live`、`disconnected`、`stopped`、`terminal_available`、`expired`、`gap` 和 `backpressure`。断连或停止绝不改变 Run 状态，也绝不触发 retry/resume。
 
-Run diagnostics add nullable/defaultable recovery fields: `stream_recovery_phase`、`stream_recovery_reason`、`stream_recovery_terminal_state`、`stream_recovery_terminal_failure_family`、`stream_recovery_retained_event_total`、`stream_recovery_retained_tool_call_total`、`stream_recovery_terminal_conflict_recorded`。Cursor bodies and causation IDs are not OTel dimensions. Writes continue through `RuntimeRecorder`; old events omit the fields without changing query defaults.
+Run 诊断新增 nullable/default 兼容的恢复字段：`stream_recovery_phase`、`stream_recovery_reason`、`stream_recovery_terminal_state`、`stream_recovery_terminal_failure_family`、`stream_recovery_retained_event_total`、`stream_recovery_retained_tool_call_total`、`stream_recovery_terminal_conflict_recorded`。Cursor 正文与 causation ID 不作为 OTel 维度。写入仍通过 `RuntimeRecorder`；旧事件缺失这些字段，不改变查询默认值。
 
-Replay fixture: `runtime_event_stream_terminal_recovery.v1`. Drift classifications: `stream_sequence_gap`、`stream_recovery_terminal_drift`、`stream_recovery_retained_facts_drift`、`stream_recovery_run_stream_parity_drift`. Dedicated gate: `scripts/check-runtime-event-stream-terminal-recovery-contract.sh` / `scripts/check-runtime-event-stream-terminal-recovery-contract.ps1`.
+Replay fixture：`runtime_event_stream_terminal_recovery.v1`。Drift 分类：`stream_sequence_gap`、`stream_recovery_terminal_drift`、`stream_recovery_retained_facts_drift`、`stream_recovery_run_stream_parity_drift`。专用门禁：`scripts/check-runtime-event-stream-terminal-recovery-contract.sh` / `scripts/check-runtime-event-stream-terminal-recovery-contract.ps1`。
 
-## Tool Lifecycle and Failure Isolation
+## 工具生命周期与失败隔离
 
 工具生命周期合同复用 `tool/local.Dispatcher`、policy/sandbox、ToolMiddleware、既有 failure taxonomy 与 terminal outcome owner，仅投影 `prepare -> validate -> authorize -> execute -> finalize`。每个调用保留 `call_id`、原始输入顺序、是否已执行、失败来源和 finalize 状态；拒绝、panic、timeout、cancel、retry exhaustion 与执行错误保持可区分，不引入第二套 Tool/MCP 或终态状态机。
 
 CallRecord 新增且保持 `additive + nullable + default` 的字段：`lifecycle_stage`、`failure_origin`、`execution_started`、`finalized`、`attempt_count`。回放 fixture 为 `tool_lifecycle_failure_isolation.v1`；专用门禁为 `scripts/check-tool-lifecycle-failure-isolation-contract.sh` / `scripts/check-tool-lifecycle-failure-isolation-contract.ps1`，并接入 `check-quality-gate.*`。
 
-## Action capability risk, idempotency, and evidence audit
+## Action 能力风险、幂等与证据审计
 
-`action_capability_audit.v1` is an offline, host-supplied replay fixture only. It introduces **no runtime configuration keys, no hot-update behavior, no `RunRecord` fields, and no `RuntimeRecorder` writes**. Existing `env > file > default` configuration semantics are therefore unchanged.
+`action_capability_audit.v1` 仅为离线、由宿主提供的 replay fixture。它**不引入 runtime 配置键、不新增热更新行为、不新增 `RunRecord` 字段，也不写 `RuntimeRecorder`**。因此既有 `env > file > default` 配置语义不变。
 
-The audit accepts bounded Action metadata and reference-only evidence for `intent`、`issued`、`confirmed` plus Preview/Approve/Commit/Verify. It returns one of `compliant`、`gap`、`insufficient_evidence`、`not_applicable`; missing risk/idempotency/reversibility/precondition/Verify facts never default to safe or successful. Raw payloads, credentials, reasoning, complete command output and unbounded responses are rejected rather than emitted to diagnostics or OTel.
+该审计接受有界 Action 元数据，以及 `intent`、`issued`、`confirmed` 加 Preview/Approve/Commit/Verify 的只读引用证据。它返回 `compliant`、`gap`、`insufficient_evidence`、`not_applicable` 之一；缺失 risk/idempotency/reversibility/precondition/Verify 事实绝不默认为安全或成功。Raw payload、credential、reasoning、完整命令输出与无界响应会被拒绝，而不会写入诊断或 OTel。
 
-The offline fixture is `tool/diagnosticsreplay/testdata/action_capability_audit.v1.json`; dedicated gates are `scripts/check-action-capability-audit-contract.sh` and `scripts/check-action-capability-audit-contract.ps1`. Rollback removes only the offline adapter, fixture and gate, without data migration or runtime semantic change.
-
-
+离线 fixture 为 `tool/diagnosticsreplay/testdata/action_capability_audit.v1.json`；专用门禁为 `scripts/check-action-capability-audit-contract.sh` 与 `scripts/check-action-capability-audit-contract.ps1`。回滚只需移除离线 adapter、fixture 与门禁，不涉及数据迁移或运行时语义变更。
 
 
 
-## Session history, checkpoint, and replay diagnostics
 
-The `session_history_checkpoint_replay.v1` contract exposes bounded additive fields for `history_root_id`, `history_leaf_id`, `history_digest`, `branch_parent_leaf_id`, `restore_operation_id`, and `replay_classification`. Missing fields default to empty for historical consumers. History retention and message-body storage remain owned by the embedding session source; the protocol stores references and digests only.
 
-Validation failures use deterministic classifications including `session.history_gap`, `session.history_conflict`, `session.checkpoint_association_mismatch`, `session.branch_parent_missing`, `session.replay_conflict`, and `session.replay_side_effect`. Strict restore rejects invalid lineage before mutation; compatible restore is bounded by the existing snapshot compatibility window.
-# Host execution plan bridge limits and diagnostics
+## Session 历史、checkpoint 与 replay 诊断
 
-## Mailbox handler continuation boundary
+`session_history_checkpoint_replay.v1` 合同暴露有界 additive 字段：`history_root_id`、`history_leaf_id`、`history_digest`、`branch_parent_leaf_id`、`restore_operation_id` 与 `replay_classification`。历史消费者缺失字段时默认为空。历史保留与消息正文存储仍由嵌入的 session source 负责；协议只存储引用与 digest。
 
-The opt-in mailbox handler continuation path adds no environment/file/hot-
-update configuration keys, defaults, QueryRuns fields, or RuntimeRecorder
-diagnostics. Its same-host/single-writer/sequential-reopen scope, pause
-capability and typed admission outcomes are exposed by the mailbox capability
-manifest and owner APIs; they are not runtime configuration or diagnostic
-schema. The dedicated mailbox contract gate and OpenSpec documentation checks
-validate this boundary.
+校验失败使用确定性分类，包括 `session.history_gap`、`session.history_conflict`、`session.checkpoint_association_mismatch`、`session.branch_parent_missing`、`session.replay_conflict` 与 `session.replay_side_effect`。严格 restore 在 mutation 前拒绝非法 lineage；兼容 restore 受既有 snapshot 兼容窗口约束。
+# Host 执行计划桥接限额与诊断
 
-`orchestration/planbridge` has constructor-only `Limits`: descriptor 64 KiB, structural items 128, dependencies 1024, reference 1024 UTF-8 bytes, nesting 8 and copied binding 64 KiB by default. There are no environment, file, hot-update, QueryRuns or diagnostic-schema additions. Limits may only be tightened per construction. Planbridge does not write diagnostics; `RuntimeRecorder` remains the single diagnostic writer. Its offline replay is reference-only and does not execute or resume a run.
+## Mailbox handler 延续边界
 
-Spec 1 additionally exposes a versioned `host_runtime_capability_manifest.v1`
-projection and manifest-approved `mailbox_async` plan binding. The manifest is
-reference-only evidence: it does not authorize business writes or imply durable
-history, cursor replay, checkpoint creation, cross-process restore or composite
-pause support. Mailbox host-plan references are bounded and exclude payloads,
-credentials and callback errors; message/delivery/lease/retry/DLQ facts remain
-source-owned. No new env/file/hot-update key or QueryRuns field is introduced.
+可选启用的 mailbox handler continuation 路径不新增 environment/file/hot-update 配置键、默认值、QueryRuns 字段或 RuntimeRecorder 诊断。其 same-host/single-writer/sequential-reopen 范围、pause capability 与类型化准入结果由 mailbox capability manifest 与 owner API 暴露；它们不属于 runtime 配置或诊断 schema。专用 mailbox 合同门禁与 OpenSpec 文档校验会验证该边界。
 
-## Native event history limits and diagnostics boundary
+`orchestration/planbridge` 提供 constructor-only `Limits`：默认 descriptor 64 KiB、structural items 128、dependencies 1024、reference 1024 UTF-8 bytes、nesting 8、copied binding 64 KiB。不新增 environment、file、hot-update、QueryRuns 或诊断 schema 条目。Limits 只允许在每次构造时收紧。Planbridge 不写诊断；`RuntimeRecorder` 仍是唯一诊断写入口。其离线 replay 仅作引用，不执行或恢复 run。
 
-Native history adds no env/file/hot-update key or default, and no QueryRuns,
-RunRecord or OTel field. Existing `env > file > default`, fail-fast validation
-and atomic rollback remain unchanged. Constructor/API bounds are source
-namespace and ID at most 1024 UTF-8 bytes each, opaque cursor at most 4096
-bytes, page limit 1–200, and mailbox retention of the last 1024 lifecycle
-events with no time guarantee. `Complete` is a retained-tail observation;
-retention floor is the after-position preceding the first retained event.
+Spec 1 另外暴露版本化 `host_runtime_capability_manifest.v1` 投影与 manifest 批准的 `mailbox_async` plan binding。manifest 是只读引用证据：它不授权业务写入，也不代表 durable history、cursor replay、checkpoint 创建、跨进程 restore 或 composite pause 支持。Mailbox host-plan 引用有界，并排除 payload、credential 与 callback error；message/delivery/lease/retry/DLQ 事实仍由 source 负责。不新增 env/file/hot-update 键或 QueryRuns 字段。
 
-`ErrHistoryUnsupported`, `ErrCursorMalformed`, `ErrCursorForeign`,
-`ErrCursorExpired`, `ErrHistoryGap` and `ErrSourceUnavailable` are typed reader
-outcomes, not new runtime terminal states. Invalid source/page bounds use
-`ErrHistoryInvalid`. FileStore pending/failed persistence and legacy snapshots
-without a persisted journal do not claim durable availability. Reads never
-Flush or repair a store, reclaim delivery, generate diagnostics or start
-execution. Journal facts are reference-only: payloads, credentials, callback
-errors and host business-commit assertions are excluded. Callback EventID and
-host observation sequence cannot become journal identity or replay cursor.
-Projection consumers may use the pure `core/types.MergeNativeExecutionEvents`
-helper for overlap deduplication; identical source identities are accepted once,
-while a changed fact returns typed `ErrHistoryConflict`. This helper has no
-source-owner, execution, diagnostics, or business-commit dependency.
-Offline replay classifications and evidence live in the
-[contract index](mainline-contract-test-index.md); any future diagnostics must
-still go through `observability/event.RuntimeRecorder` as the sole writer and
-preserve additive + nullable + default compatibility.
+## 原生事件历史限额与诊断边界
+
+原生事件历史不新增 env/file/hot-update 键或默认值，也不新增 QueryRuns、RunRecord 或 OTel 字段。既有 `env > file > default`、fail-fast 校验与原子回滚保持不变。Constructor/API 上限为：source namespace 与 ID 各最多 1024 UTF-8 bytes、opaque cursor 最多 4096 bytes、page limit 1–200，mailbox 保留最近 1024 个生命周期事件且无时间保证。`Complete` 是保留尾部观测；retention floor 是首个保留事件之前的 after-position。
+
+`ErrHistoryUnsupported`、`ErrCursorMalformed`、`ErrCursorForeign`、`ErrCursorExpired`、`ErrHistoryGap` 与 `ErrSourceUnavailable` 是类型化 reader 结果，不是新的 runtime 终态。非法 source/page 边界使用 `ErrHistoryInvalid`。FileStore 的 pending/failed 持久化，以及没有持久化 journal 的 legacy snapshot，都不宣称 durable availability。读取绝不 Flush 或修复 store、重新接管投递、生成诊断或启动执行。Journal 事实仅作引用：payload、credential、callback error 与 host business-commit 断言均被排除。Callback EventID 与 host 观测 sequence 不能成为 journal identity 或 replay cursor。投影消费者可使用纯函数 `core/types.MergeNativeExecutionEvents` 做重叠去重；相同 source identity 只接受一次，事实变更时返回类型化 `ErrHistoryConflict`。该 helper 不依赖 source owner、执行、诊断或 business commit。离线 replay 分类与证据见 [contract 索引](mainline-contract-test-index.md)；未来任何诊断仍必须经 `observability/event.RuntimeRecorder` 作为唯一写入口，并保持 additive + nullable + default 兼容。
 
 # Application outbox dispatch bridge（归档 166；无配置或诊断字段）
 
 `establish-application-outbox-mailbox-recovery-contract` 已交付 constructor-only、reference-only `application_outbox_dispatch.v1` 接入；它不提供 env/file/hot-update 配置键、默认值、QueryRuns 字段、RuntimeRecorder payload 或诊断查询 API。既有 `env > file > default` 优先级、非法配置 fail-fast 与原子回滚语义不变。
 
 若实施，bridge descriptor 和 result 只允许 bounded profile/target/outbox/occurrence/revision/effect/target-binding/correlation/idempotency 引用与有限分类；不记录业务 body、effect 内容、credential、原始 callback error 或任意 payload。任何未来诊断投影必须 additive + nullable + default，并只经 `observability/event.RuntimeRecorder` 写入。mailbox ack、scheduler/Run/Stream terminal、digest 与 replay 均不能生成或推断 `host effect committed`/`host outbox confirmed`。取消 constructor binding 即可回滚，且不要求配置或持久化迁移。
-## Child continuation diagnostics
+## Child continuation 诊断
 
-Child continuation admission reports source-owned checkpoint, graph, attempt,
-causation and terminal evidence. Store unavailable, foreign, stale, expired,
-conflicting and recovery-required outcomes remain typed fail-closed states; no
-fallback Run or retry is recorded as restore.
+Child continuation 准入报告 source-owned 的 checkpoint、graph、attempt、causation 与 terminal 证据。Store unavailable、foreign、stale、expired、conflicting 与 recovery-required 结果仍为类型化 fail-closed 状态；不会把 fallback Run 或 retry 记录为 restore。
 
-## Durable store deployment diagnostics
+## Durable store 部署诊断
 
-`deployment_scope.v1` is reference-only capability evidence, not a runtime
-configuration key or authorization field. It reports the source owner,
-single-writer fence and sequential transaction boundary. Unsupported,
-foreign, stale and unavailable classifications are returned before side
-effects; no new QueryRuns field or RuntimeRecorder writer is introduced.
+`deployment_scope.v1` 是只读引用能力证据，不是 runtime 配置键或授权字段。它报告 source owner、single-writer fence 与顺序事务边界。Unsupported、foreign、stale 与 unavailable 分类在副作用之前返回；不新增 QueryRuns 字段或 RuntimeRecorder writer。
 
-## Attention projection
+## 注意力投影
 
-`diagnostics.ProjectAttention` consumes an injected page without changing
-RuntimeRecorder or QueryRuns. No env/file/default/hot-update key is added;
-constructor-free Limit defaults to 50 (maximum 200), each input list has at most
-200 entries. References are bounded to 256 safe ASCII bytes. Invalid input is
-atomic `ErrAttentionInput`; unknown/missing evidence implies no action, never
-effect completion. See [attention diagnostics](guides/attention-diagnostics.md)
-for exact field mappings, supplemental evidence, ordering and truncation.
-# Child continuation does not add runtime configuration
+`diagnostics.ProjectAttention` 消费注入的 page，不改变 RuntimeRecorder 或 QueryRuns。不新增 env/file/default/hot-update 键；未传构造参数的 Limit 默认 50（最大 200），每个输入列表最多 200 条。引用上限为 256 个安全 ASCII bytes。非法输入原子返回 `ErrAttentionInput`；未知/缺失证据意味着不采取动作，绝不等同于 effect 完成。精确字段映射、补充证据、排序与截断见 [attention 诊断](guides/attention-diagnostics.md)。
+# Child continuation 不新增运行时配置
 
-Composer child continuation source position is bound through the explicitly
-injected child history owner and continuation store. This contract adds no
-runtime configuration keys, defaults, or diagnostic fields; the selected
-owner's deployment scope remains the authority for supported restore claims.
+Composer child continuation 的 source position 通过显式注入的 child history owner 与 continuation store 绑定。该合同不新增 runtime 配置键、默认值或诊断字段；所选 owner 的 deployment scope 仍是受支持 restore 声明的权威依据。

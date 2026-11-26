@@ -47,6 +47,7 @@ go run ./examples/01-chat-minimal
 
 OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap.md) 和 [归档索引](openspec/changes/archive/INDEX.md) 为准。能力边界和仍不支持的组合也见 [集成能力矩阵](docs/guides/integration.md)，不要从 package 名称或旧的 release snapshot 推断。
 
+- `multi-thread-session-parallel-semantics`（P；已归档 204，已归档并稳定）：只做语义决策——thread 是 session 内的因果 Run 链标识，不是并行执行单元；会话内并行 thread 在 0.x 显式 unsupported，并行表达走 teams 或独立 session，并给出反向决策所需的影响清单与负向用例。详见 [语义决策](docs/multi-thread-session-parallel-semantics.md) 与 [归档记录](openspec/changes/archive/204-multi-thread-session-parallel-semantics/)。
 - `event-wakeup-session-claim-routing`（O；已归档 203，已归档并稳定）：新增 `orchestration/wakeuprouting` 只读 planner，把外部事件转换为确定性 session/thread routing key，经既有 instance affinity 解析 owner 并产出 `AdmissionIntent`；无亲和/目标消失 fail-closed，不执行 handler、不 ack、不推进 cursor。详见 [归档记录](openspec/changes/archive/203-event-wakeup-session-claim-routing/) 与 [路线图](docs/development-roadmap.md)。
 - `long-running-tool-resume-capability-negotiation`（N；已归档 202，已归档并稳定）：工具通过可选 `ResumeSpec()` 显式声明可恢复边界，`tool/local` 在结果边界校验并在未声明时 fail-closed（`reason_code=tool_resume_unsupported`），不暂停、不 checkpoint；声明通过后复用既有 checkpoint，已完成 effect 不重跑，且不承诺 exactly-once。详见 [路线图](docs/development-roadmap.md)。
 - `durability-recovery-guarantee-matrix`（M；已归档 201，已归档并稳定）：在运行时 Harness 架构文档新增持久性与恢复保证矩阵，汇总既有 owner contract 的恢复范围、部署边界和证据路径，不改变运行时行为；详见 [路线图](docs/development-roadmap.md)。

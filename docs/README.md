@@ -36,6 +36,7 @@
 - [运行时模块边界](runtime-module-boundaries.md)：允许/禁止的依赖方向。
 - [Execution Model](architecture/execution-model.md)：跨组件的运行时概念、身份和恢复边界。
 - [Runtime Harness 架构](runtime-harness-architecture.md)：状态表面、工具中介、治理和 gate 的总览。
+- [多 Thread 会话并行语义](multi-thread-session-parallel-semantics.md)：thread = 因果 Run 链；会话内并行仍 unsupported，并行走 teams 或独立 session。
 - [执行图拓扑投影](guides/execution-graph.md)：workflow、team 与 child dispatch 的 source-neutral topology projection。
 
 ### 验证与贡献

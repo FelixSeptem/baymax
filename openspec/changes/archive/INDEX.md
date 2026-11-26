@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-11-26 22:40:48
+Updated: 2026-11-26 22:51:55
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -205,3 +205,4 @@ Updated: 2026-11-26 22:40:48
 - 201 -> durability-recovery-guarantee-matrix
 - 202 -> long-running-tool-resume-capability-negotiation
 - 203 -> event-wakeup-session-claim-routing
+- 204 -> multi-thread-session-parallel-semantics

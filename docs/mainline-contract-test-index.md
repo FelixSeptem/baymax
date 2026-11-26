@@ -20,6 +20,12 @@ Direct continuation evidence is implemented by `core/runner/native_continuation*
 
 Team parallel/vote continuation is covered by `orchestration/teams/continuation_test.go`: normalized policy digest binding, settled participant/vote provenance, FileStore fresh-process restore, duplicate claims, repeated-pause lineage, Run/Stream parity, and fail-closed policy/provenance validation. `scripts/check-team-continuation-contract.sh/.ps1` is the dedicated gate. The supported profile remains explicit File owner + same-host/single-writer/sequential reopen; memory/unconfigured stores and ambiguous in-flight members remain unsupported or recovery-required. Team evidence does not promote child, workflow, mailbox, or resumed-plan capabilities.
 
+## Declared long-running tool resume
+
+`long-running-tool-resume-capability-negotiation` keeps the existing `dynamic_action_resume.v1` and `native_continuation.v1` semantics but requires a tool to opt in explicitly. A tool returning `Resumable=true` MUST implement `types.ToolResumeDeclarer`; `tool/local.Dispatcher` calls `types.NegotiateToolResume` at the result boundary and converts undeclared, invalid or mismatched-boundary results into a typed tool failure with `reason_code=tool_resume_unsupported`, clearing the pending action so no pause or checkpoint is written. `effect_key` is a host idempotency hint only; exactly-once is not claimed. Completed outcomes still come from existing checkpoint material and are not re-executed.
+
+Evidence: `core/types/tool_resume_test.go` (spec validation, negotiation matrix, bounded reference fields), `tool/local/registry_resume_test.go` (declared admission, fail-closed outcomes), `core/runner/tool_resume_test.go` (Run does not pause on an undeclared tool), and the existing `core/runner/native_continuation_process_test.go` (completed tool not re-executed, Run/Stream parity). The focused command is `go test ./core/types/... ./tool/local/... ./core/runner/... -count=1`.
+
 ## Host resume admission revalidation
 
 `host_resume_admission.v1` opt-in guard 已在 source runner 接线；默认关闭，nil verifier fail-closed。公开 API、limits、错误与恢复范围见 [指南](guides/host-resume-admission.md)。以下文件是实际验收入口，完整代码门禁状态以 change verification.md 为准。

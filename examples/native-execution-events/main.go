@@ -38,6 +38,10 @@ func (m fakeModel) Stream(ctx context.Context, req types.ModelRequest, emit func
 
 type fakeTool struct{ pending bool }
 
+func (t *fakeTool) ResumeSpec() types.ToolResumeSpec {
+	return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
+
 func (fakeTool) Name() string               { return "echo" }
 func (fakeTool) Description() string        { return "Returns bounded fake facts" }
 func (fakeTool) JSONSchema() map[string]any { return map[string]any{"type": "object"} }

@@ -38,6 +38,12 @@ func newEngine(m *model) *runner.Engine {
 
 type prepareTool struct{}
 
+// ResumeSpec opts this tool into checkpointed resume. Without it the runner
+// would reject the resumable pending action fail-closed.
+func (prepareTool) ResumeSpec() types.ToolResumeSpec {
+	return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
+
 func (*prepareTool) Name() string               { return "prepare" }
 func (*prepareTool) Description() string        { return "register an opaque action" }
 func (*prepareTool) JSONSchema() map[string]any { return map[string]any{"type": "object"} }

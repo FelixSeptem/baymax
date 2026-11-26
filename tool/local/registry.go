@@ -592,6 +592,14 @@ func (d *Dispatcher) invokeOne(ctx context.Context, call types.ToolCall, outcome
 
 	result, err := invokeWithPanicRecovery(invokeCtx, invoker, call)
 	if err == nil {
+		if resumeErr := types.NegotiateToolResume(tool, result); resumeErr != nil {
+			outcomes[i] = failedOutcome(call, types.ErrTool, resumeErr.Error(), false, map[string]any{
+				"reason_code": types.ToolResumeReasonUnsupported, "resume_unsupported": true,
+			})
+			attachLifecycle(call, &outcomes[i], i, types.ToolFailureOriginExecution, true)
+			d.recordToolDiag(call, start, outcomes[i].Result.Error, outcomes[i].Lifecycle)
+			return nil
+		}
 		if strings.TrimSpace(hostMarker.ReasonCode) != "" {
 			result.Structured = annotateSandboxStructured(result.Structured, hostMarker)
 		}

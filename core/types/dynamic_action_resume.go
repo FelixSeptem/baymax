@@ -64,6 +64,11 @@ type DynamicActionReference struct {
 	CallID    string `json:"call_id"`
 	Source    string `json:"source"`
 	Digest    string `json:"digest"`
+	// SafePoint names the declared boundary that paused, when the tool declares
+	// named boundaries. EffectKey is a host-owned idempotency hint; Baymax does
+	// not deduplicate effects itself.
+	SafePoint string `json:"safe_point,omitempty"`
+	EffectKey string `json:"effect_key,omitempty"`
 }
 
 func (r DynamicActionReference) Validate() error {
@@ -88,6 +93,16 @@ func (r DynamicActionReference) Validate() error {
 			return err
 		}
 	}
+	if strings.TrimSpace(r.SafePoint) != "" {
+		if err := validateDynamicActionString(r.SafePoint, "safe_point", ToolResumeMaxSafePointBytes); err != nil {
+			return err
+		}
+	}
+	if strings.TrimSpace(r.EffectKey) != "" {
+		if err := validateDynamicActionString(r.EffectKey, "effect_key", ToolResumeMaxEffectKeyBytes); err != nil {
+			return err
+		}
+	}
 	if r.Iteration < 0 {
 		return fmt.Errorf("dynamic action: iteration must be >= 0")
 	}
@@ -102,6 +117,8 @@ func (r DynamicActionReference) Normalized() DynamicActionReference {
 	r.CallID = strings.TrimSpace(r.CallID)
 	r.Source = strings.TrimSpace(r.Source)
 	r.Digest = strings.TrimSpace(r.Digest)
+	r.SafePoint = strings.TrimSpace(r.SafePoint)
+	r.EffectKey = strings.TrimSpace(r.EffectKey)
 	return r
 }
 

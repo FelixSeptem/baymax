@@ -55,6 +55,10 @@ func (f *fixture) Stream(ctx context.Context, r types.ModelRequest, emit func(ty
 
 type prepareTool struct{ f *fixture }
 
+func (t *prepareTool) ResumeSpec() types.ToolResumeSpec {
+	return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
+
 func (*prepareTool) Name() string               { return "prepare" }
 func (*prepareTool) Description() string        { return "synthetic continuation boundary" }
 func (*prepareTool) JSONSchema() map[string]any { return map[string]any{"type": "object"} }

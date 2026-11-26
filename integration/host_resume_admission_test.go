@@ -60,6 +60,9 @@ type resumePrepareTool struct{ fixture *resumeHostFixture }
 func (*resumePrepareTool) Name() string               { return "prepare" }
 func (*resumePrepareTool) Description() string        { return "offline pending action" }
 func (*resumePrepareTool) JSONSchema() map[string]any { return map[string]any{"type": "object"} }
+func (*resumePrepareTool) ResumeSpec() types.ToolResumeSpec {
+	return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
 func (t *resumePrepareTool) Invoke(context.Context, map[string]any) (types.ToolResult, error) {
 	t.fixture.toolCalls++
 	return types.ToolResult{PendingAction: &types.DynamicActionReference{Token: "action", Kind: "prepare", Resumable: true, RunID: "resume-run", SessionID: "resume-session", Iteration: 1, CallID: "prepare-call", Source: "fixture", Digest: "action-digest"}}, nil

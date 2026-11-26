@@ -40,6 +40,22 @@ Canonical 架构入口：`docs/runtime-harness-architecture.md`
 - 默认背压模式为 `block`；可切换 `reject` 或 `drop_low_priority`。
 - 工具命名默认归一到 `local.*` 命名空间。
 
+## 长耗时工具恢复协商
+
+工具若要产生 `Resumable=true` 的 pending action，必须实现 `types.ToolResumeDeclarer`：
+
+```go
+func (t *MyTool) ResumeSpec() types.ToolResumeSpec {
+    return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
+```
+
+- `SafePoints` 为空表示声明整次调用边界；非空时 `DynamicActionReference.SafePoint` 必须命中其中之一。
+- `Dispatcher` 在结果边界调用 `types.NegotiateToolResume`；未声明、声明非法或 safe point 未覆盖时，该调用转为 `reason_code=tool_resume_unsupported` 的工具错误，清除 pending action，不暂停、不 checkpoint。
+- 声明通过后复用既有 `native_continuation.v1` 材料：已完成 outcome 不重跑，只重放 pending calls。
+- `effect_key` 仅作为宿主幂等提示；Baymax 不维护 effect 账本，不承诺 exactly-once。
+- 自定义 `types.ToolDispatcher` 不经本包时，必须在 surfaced outcomes 前自行调用 `types.NegotiateToolResume`。
+
 ## 可观测性与验证
 
 - 关键验证：`go test ./tool/local -count=1`。

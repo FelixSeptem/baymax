@@ -144,6 +144,12 @@ func (t *Tool) Invoke(ctx context.Context, args map[string]any) (types.ToolResul
 	return types.ToolResult{Content: "ok"}, nil
 }
 
+// ResumeSpec keeps test doubles able to exercise the declared-resume path; the
+// undeclared fail-closed path uses dedicated non-declaring tools.
+func (t *Tool) ResumeSpec() types.ToolResumeSpec {
+	return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
+
 type MCP struct {
 	ListFn func(ctx context.Context) ([]types.MCPToolMeta, error)
 	CallFn func(ctx context.Context, name string, args map[string]any) (types.ToolResult, error)

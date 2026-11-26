@@ -66,6 +66,10 @@ func (f *fixture) OnEvent(_ context.Context, e types.Event) {
 
 type prepareTool struct{ fixture *fixture }
 
+func (t *prepareTool) ResumeSpec() types.ToolResumeSpec {
+	return types.ToolResumeSpec{Mode: types.ToolResumeModeCheckpoint}
+}
+
 func (*prepareTool) Name() string               { return "prepare" }
 func (*prepareTool) Description() string        { return "offline PendingAction" }
 func (*prepareTool) JSONSchema() map[string]any { return map[string]any{"type": "object"} }

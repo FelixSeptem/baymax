@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-11-13 17:56:52
+Updated: 2026-11-26 22:09:18
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -202,3 +202,4 @@ Updated: 2026-11-13 17:56:52
 - 198 -> mailbox-agent-pause-restore-boundary
 - 199 -> introduce-mainstream-sandbox-executor-backends
 - 200 -> redis-message-bridge-cross-instance
+- 201 -> durability-recovery-guarantee-matrix

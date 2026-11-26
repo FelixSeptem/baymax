@@ -1,6 +1,6 @@
 # 开发路线图
 
-更新时间：2026-11-13
+更新时间：2026-11-26
 
 Baymax 提案发现与实施入口。按状态区确认当前工作，再按候选表判断是否有证据可启动；详细契约、任务和历史证据见 [OpenSpec changes](../openspec/changes/)、[归档索引](../openspec/changes/archive/INDEX.md) 与 [mainline contract test index](mainline-contract-test-index.md)。
 
@@ -13,6 +13,7 @@ Baymax 处于 pre-`1.0.0` 阶段，不做 `1.0.0` / prod-ready 承诺。允许�
 已归档 196：`deployable-source-history-store-contract` 已交付显式 source-owner store binding、same-host multi-instance fencing/CAS、稳定事件 identity 的幂等 append、有界 replay 与 projection reconciliation；跨机器协调和 source/projection 原子提交继续明确为 unsupported。范围和验证证据见 [归档索引](../openspec/changes/archive/INDEX.md)。此前归档 195 的 `team-native-continuation-checkpoint-restore` 已完成 parallel/vote team 的 source-owned checkpoint/restore 证据与 same-host 能力边界。
 
 - 已归档：
+  - `durability-recovery-guarantee-matrix`（M；归档 201；在运行时 Harness 架构文档新增持久性与恢复保证矩阵，只汇总既有 owner contract 的恢复范围、部署边界和证据路径，无运行时行为变更）。
   - `child-composer-continuation-contract`（F；归档 194；child continuation 仅在显式 File owner + native history + executor 下声明，验证 profile 仍为 same-host/single-writer/sequential reopen）。
   - `refresh-upstream-findings-current-pin`（归档 197；以当前 pin 固化 upstream findings、Baymax contract evidence、部署边界和 provider live-smoke 的 `skipped-unconfigured` 规则；不提升 unsupported capability）。
   - `mailbox-agent-pause-restore-boundary`（I；归档 198；显式 continuation worker、durable FileStore、registered resumer/revalidator 可声明 same-host/single-writer/sequential-reopen 范围内的三类 Agent handler pause restore；默认 worker 与 lifecycle replay 仍不是 Agent checkpoint owner）。
@@ -40,8 +41,14 @@ Baymax 处于 pre-`1.0.0` 阶段，不做 `1.0.0` / prod-ready 承诺。允许�
 | **J / 已归档 197 证据刷新**<br>upstream findings 与当前 Baymax pin 对齐 | upstream finding 仍记录旧 pin，不能把旧版本结论直接作为当前版本正式复现；当前代码/contract evidence pin 为 `v0.0.0-20261103091945-d2e08cd6dc8c`。 | docs/upstream owner；已以当前 pin 固化 child/team/source-history/mailbox/cancellation/retry 的证据矩阵、部署前提和未验证项；旧 pin 仅作为历史背景，不关闭或迁移结论。 | 不因旧 finding 推断当前版本 bug；无真实 endpoint/model/key 时 live-smoke 保持 `skipped-unconfigured`，不写成 Baymax 代码失败或成功。 | [refresh-upstream-findings-current-pin](../openspec/changes/archive/197-refresh-upstream-findings-current-pin/) |
 | **K / 已归档 199**<br>主流沙箱执行器后端接入 | 既有 `SandboxExecutor` 接口、`adapter/manifest/sandbox_profile_pack.go` 与 `sandboxconformance` harness 已定义四种后端画像与一致性矩阵，但本仓无生产级执行器实现；宿主需要把 anthropics/sandbox-runtime、open-sandbox.ai、e2b 等主流沙箱运行时作为真实后端接入。 | `adapter`/runtime owner；在契约与 conformance harness 上实现主流沙箱执行器适配（`BuildSandboxExecSpec` → 远端/容器运行时调用）、capability probe 协商、egress 治理对齐，并提供 offline replay 与 adapter onboarding 模板。 | 不在本仓从零自建隔离层；adapter 保持外部 onboarding 模板，不把任意外部运行时默认开启为隔离后端；沿用既有 `sandbox-*-matrix` 验收，不新建平行契约。 | [introduce-mainstream-sandbox-executor-backends](../openspec/changes/archive/199-introduce-mainstream-sandbox-executor-backends/) |
 | **L / 已归档 200**<br>Redis 消息桥接跨实例协调 | 当前运行态、Mailbox、实时游标、连接相关性均为进程内存 + 本地文件，`cross_machine` 在契约中被显式定为 unsupported；无消息总线、无 leader 选举、无 session affinity，无法跨 pod 水平扩展。 | runtime/coordination owner；已交付：`core/sourcecoordination.Redis`（SET NX PX 租约 + Lua 原子 CAS + fail-closed scope）、`orchestration/mailbox.RedisStore`（mailboxState 复用 + Redis 状态文档 + 分布式锁）、`core/runner.CursorStore` 接口（memory 默认/redis 注入/内存回落）、`orchestration/instanceregistry`（心跳 TTL、session affinity、`ErrAffinityLost`）、`runtime.coordination.*` 配置域、`scripts/check-redis-coordination-contract.*` gate、`examples/redis-cross-instance` offline 示例；三后端共享契约测试覆盖 fencing/CAS/mailbox 幂等/inflight 回收。 | 无独立分布式锁 + CAS 证据前不声称 `cross_machine` 支持；不新建全局控制面/托管 gateway；运行期 Redis 不可用 fail-closed 不降级；沿用 `durable-source-store-coordination` 的 unsupported 边界，仅扩展已验证的协调后端。 | [redis-message-bridge-cross-instance](../openspec/changes/archive/200-redis-message-bridge-cross-instance/) |
+| **M / 已归档 201**<br>持久性与恢复保证矩阵 | 宿主需要从单一入口判断「谁保证身份/检查点/租约/cursor/终态、哪些部署 profile unsupported」，现有规则分散在 host-resume-admission、mailbox、scheduler、history 各 README，跨 owner 对照成本高。 | documentation owner 与 `docs/runtime-harness-architecture.md`；先核对现有 support matrix/capability manifest 的覆盖，再以一个组合场景（Redis coordination + mailbox FileStore + runner native continuation）列出 owner × 保证/不保证 × 部署前提 × 证据路径，只链接既有 contract，不改代码/配置。 | 不新建第二份 contract 权威源；矩阵必须引用 owner README/spec，不复制会漂移的细节；纯文档整理不得提升任何 unsupported 能力。 | `durability-recovery-guarantee-matrix`（文档治理，无行为变更） |
+| **N / 候选**<br>长耗时工具恢复的能力协商 | 当前恢复只发生在 runner 安全点；单次长耗时工具（流式、外部 job）没有进度检查点和幂等重入声明，宿主无法判断某个工具是否可恢复。 | `tool`、`core/runner`、`core/checkpoint` owner；先核对既有 pending tool results 与 effect key 语义，再让工具显式声明可恢复 safe point，未声明时 fail closed 返回 typed unsupported；构造执行中进程退出，断言已完成 effect 不重跑且 Run/Stream 一致。 | 不做抢占式恢复任意 Go 代码；不新建第二套工具执行队列或 effect 账本；未声明的能力不得推断为可恢复；不承诺 exactly-once。 | `long-running-tool-resume-capability-negotiation` |
+| **O / 候选**<br>事件唤醒与 session 自动认领路由 | 已有 source adapter、scheduler claim、mailbox claim 与 instanceregistry affinity，但缺少「外部事件唤醒 parked session → 按 routing key 路由到实例 → 认领」的组合契约，宿主自行拼装容易越权。 | `host/sourceadapter`、`orchestration/instanceregistry`、`orchestration/mailbox` owner；先核对 affinity 与 admission seam，交付 offline 组合示例：事件 → 确定性 routing key（session/thread）→ affinity 查询 → `AdmitHostPlan` 或 runtime input admission；断言唤醒只产生受理，不执行 handler、不 ack、不推进 cursor。 | 不建全局 dispatcher、消息总线或跨租户调度；唤醒不等于执行、ack 或业务提交；无 affinity/fencing 证据时不声明 cross-machine。 | `event-wakeup-session-claim-routing` |
+| **P / 候选（探索）**<br>多 Thread 会话并行语义 | teams/composer 有 parallel/vote，但 session 内仍是单 active Run：steering 单 pending slot、follow-up 串行提升；若宿主需要同一 session 内多 thread 并行推进，现有语义无法表达。 | `core/runner`、`core/types`、`orchestration/teams` owner；先只做语义决策——thread 是「因果 Run 链」还是「会话内并行执行单元」；若为后者，输出 runtime input、checkpoint key、event cursor、terminal arbiter 四处影响清单和负向用例（并行 thread 不得共享 pending slot/终态）。 | 语义决策完成前不改代码；不引入平行 terminal/decision 语义；不得用 teams 并行能力冒充 session thread 支持。 | `multi-thread-session-parallel-semantics`（仅探索，不进入近期主线） |
 
 这些方向来自对 [deepseek-ai/dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) 九章设计文档的架构审阅；它们是 Baymax 可借鉴的 owner、恢复、adapter、诊断和模型可见面治理方向，不表示采用其 DeepSeek Harness 控制面、SQLite application runtime、`danger-full-access` worker 或跨 source 身份 prompt 映射。F–J 是当前 Baymax 能力证据中明确暴露的后续候选：执行 wiring 已存在不等于 continuation restore 已支持，source history 可 replay 不等于生产级恢复，mailbox lifecycle replay 不等于 Agent checkpoint owner。后续候选按同一行动卡格式加入本表：触发信号、owner/入口、最小失败复现、首批实施方向、停止线和 OpenSpec slug 缺一不可。新信号先判断能否作为已有 contract 的增量，不为 DTO/API 已存在或 README 描述单独立项。
+
+M–P 来自对 [Durable Harness 与 Always-on Agent 方案](https://www.shuwu5.cn/article/7431.html)的架构审阅。可借鉴的是三项基础（稳定身份、持久检查点、租约/Fencing）和五项能力（插话、断线重连重放、长耗时工具恢复、事件唤醒认领、多 Thread 并行）的边界划分：插话（steering/follow-up safe point）与重连重放（native history cursor + 只读 replay）已由现有 contract 覆盖，不重复立项；M 只做文档矩阵，N–P 是尚未覆盖的能力缺口。该方案中的托管 Durable 控制面、全局队列/事件总线、跨租户调度和 exactly-once 承诺不适用于本仓边界，不随这些候选引入。
 
 ### 后续启动顺序与验收重点
 
@@ -60,6 +67,10 @@ Baymax 处于 pre-`1.0.0` 阶段，不做 `1.0.0` / prod-ready 承诺。允许�
 | 9 / J | current-pin upstream finding refresh | 以当前 Baymax pin 重做正式复现，更新未验证矩阵和 live-smoke 配置前提。 | 旧 pin 仅作历史记录；无真实 provider 配置时保持 skipped-unconfigured。 |
 | 进行中 / K | 主流沙箱执行器后端接入 | 主流沙箱运行时的 `SandboxExecutor` 适配、capability probe、egress 对齐与 `sandboxconformance` 离线验收；adapter onboarding 模板。 | 任一外部后端无 capability/fencing 证据则保持 adapter unsupported，不默认开启；复用既有 `sandbox-*-matrix`，不新建平行契约。 |
 | 11 / L | Redis 消息桥接跨实例协调 | Redis 实现的 `Coordinator` 分布式锁 + CAS、Mailbox broker、实时游标/连接相关性存储、实例发现与 session affinity；桥接不可用 fail-fast。 | 无独立分布式锁 + CAS 证据前不声称 `cross_machine`；保留同机 File 协调器基线；沿用 unsupported 边界，不扩大声明。 |
+| 已交付 / M | 持久性与恢复保证矩阵（文档治理） | owner × 保证/不保证 × 部署前提 × 证据路径的单一对照页，只链接既有 contract，不改行为。 | 矩阵只引用 owner 权威来源；不得成为第二套 contract；不因文档整理提升任何 unsupported 能力。 |
+| 候选 / N | 长耗时工具恢复的能力协商 | 工具声明可恢复 safe point + effect key；未声明 fail closed；恢复不重跑已完成 effect。 | 不抢占式恢复任意 Go 代码；不建第二套执行队列/effect 账本；不承诺 exactly-once。 |
+| 候选 / O | 事件唤醒与 session 自动认领路由 | 事件 → routing key → affinity → admission 的 offline 组合示例；唤醒只做受理。 | 不建全局 dispatcher/消息总线；唤醒不等于执行/ack/业务提交；无 fencing 不声明 cross-machine。 |
+| 候选 / P | 多 Thread 会话并行语义（探索） | 先输出 thread 语义决策，以及 runtime input、checkpoint key、event cursor、terminal arbiter 的影响清单和负向用例。 | 语义决策完成前不改代码；不引入平行 terminal/decision 语义；不用 teams 并行冒充 session thread。 |
 
 ## 实施准入与固定边界
 

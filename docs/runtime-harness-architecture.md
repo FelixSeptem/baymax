@@ -1,6 +1,6 @@
 # 运行时 Harness 架构
 
-更新时间：2026-10-22
+更新时间：2026-11-26
 
 > 本文档是运行时 Harness 的 canonical 总览入口。模块级 README 与主题文档应引用本页，不重复维护平行架构叙述。
 
@@ -61,6 +61,38 @@ Runtime Harness 负责把 `Run/Stream` 主循环、工具调度、配置治理�
 - 只读历史 replay 不能调用 `Run`、`Stream`、retry、resume、restore、model、tool、ack、nack 或业务提交。
 
 这些规则解释了为什么某个包可以暴露 DTO 或 callback，却不宣称持久历史或延续恢复。支持矩阵与当前限制见[集成指南](guides/integration.md)。
+
+## 2.7 持久性与恢复保证矩阵
+
+本表是宿主判断「某项能力是否可恢复、由谁保证、在哪个部署 profile 下成立」的单一入口。每行只汇总既有 owner contract 的结论并链接权威文档；错误分类、字段上限、retention 数值和测试步骤以链接目标为准，不在本页复制。未列入本表的 `execution form × pause reason × owner store` 组合默认 unsupported，必须返回 typed `unsupported_capability` 或 `recovery-required`，不得从 package、DTO、示例或 replay 推断恢复能力。
+
+| 能力 / owner | 稳定身份 | 持久记录 | Claim / Fencing | Replay / 游标 | 可恢复范围 | 明确不保证 | 权威证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| direct runner native continuation | Run/Session + checkpoint ID/version/digest + source generation | `native_continuation.v1` 与 source-owned private material；store 必须显式注入 | atomic claim + generation/state/expiry 重检；宿主恢复前重新授权 | timeline/event replay 只读 | 同机单写、跨进程顺序重开；`input_required`、`approval_required`、`budget_exhausted` | 跨机器/多写者；业务提交；用 metadata 或相同 RunID 替代 continuation | [宿主恢复准入](guides/host-resume-admission.md) |
+| child / composer | child run/task/attempt + graph generation + source cursor | `ChildContinuationStore`；FileStore 同机单写 | 原子 claim + fence + digest 校验 | native history cursor 绑定 checkpoint digest | 同机单写；三类 pause cell | 重跑 parent；用 history replay 驱动 child 执行；owner/history/executor 缺一时 unsupported | [composer](../orchestration/composer/README.md) |
+| team parallel/vote | team policy digest + member identity + vote provenance | `TeamContinuationStore`；Memory 仅进程内 | duplicate claim + policy/binding 校验 | policy-bound replay；tie-break 参与证据 | 同机单写；completed/pending member | ambiguous in-flight member；跨机器；借用 child/workflow 能力 | [teams](../orchestration/teams/README.md) |
+| workflow | graph ID/version/digest + step identity | `FileWorkflowContinuationStore` | manifest/binding/digest/expiry + atomic claim | 只读历史；completed step 不重跑 | 同机单写；三类 pause reason | team/mailbox/planbridge resumed；跨机器 | [workflow](../orchestration/workflow/README.md) |
+| mailbox | message/delivery/lease/attempt + host-plan/checkpoint | Memory/File/Redis store；Redis 以状态文档 + 分布式锁持久化 | lease + generation；Redis 变更走分布式锁 | 1024 条 retained history；after-position cursor | FileStore 同机单写；handler safe point 需显式 worker/resumer/revalidator | lifecycle continuation ≠ handler execution；mailbox history 不声明跨机器 restore；投递 ≠ 业务提交 | [mailbox](../orchestration/mailbox/README.md) |
+| scheduler | task/attempt + lease generation | Memory/File store | lease + stale-attempt rejection | snapshot reconciliation | 同机 profile | multi-writer/cross-machine claim；terminal ≠ 业务提交 | [scheduler](../orchestration/scheduler/README.md) |
+| source history | SourceRef + stable event identity + sequence | Memory（进程内）/ File journal + 可选 projection ledger | writer fence；File 同机单写 | bounded `ReadAfter`；floor/expired/gap typed error | 同机单写、顺序重开 | execution restore；跨机器；replay 侧 effect | [history](../core/history/README.md) |
+| source coordination | owner namespace + writer ID + fence + revision | Memory/File/Redis | lease + fence + revision CAS | 不适用 | Memory/File 同机；Redis cross-machine 仅在显式配置且 ping/lease 可读时 | 静默降级；无独立锁 + CAS 证据声明 cross-machine | [Redis 协调指南](redis-coordination-guide.md) |
+| instance registry | instance ID + session ID | Memory/Redis | 心跳 TTL + session affinity binding | 不适用 | Redis 跨实例归属查询 | HTTP/LB/路由本体；执行或恢复 | [Redis 协调指南](redis-coordination-guide.md) |
+| realtime cursor | session ID + cursor | Memory/Redis `CursorStore` | 不适用 | `after_cursor` catch-up → live handoff + dedup | Redis 跨实例游标存储 | execution restore；把 cursor 当 exactly-once | [realtime-interrupt-resume](../examples/agent-modes/realtime-interrupt-resume/README.md) |
+| 只读 replay 观察面 | source event identity | 各 source 的 retained history | 不适用 | 只读、有界、可重放 | 已声明 history 的 source | 触发 Run/Stream/retry/resume/ack/nack/tool/model；替代 execution restore | 本页 2.6、[主线索引](mainline-contract-test-index.md) |
+
+### 2.7.1 固定保证语义
+
+- **连续性 ≠ 成功**：restore 只续执行，不证明业务 effect 已提交；宿主必须在实际 effect/commit gate 再次 CAS。
+- **at-least-once ≠ exactly-once**：mailbox、scheduler 和 outbox 都保留重复可能；幂等由宿主 effect key/CAS 负责。
+- **replay ≠ restore**：history replay 只读，不能触发 Run/Stream/retry/resume/ack/nack/tool/model，也不能替代 execution restore。
+- **checkpoint ≠ authorization**：恢复前必须重新校验当前 authority、revision、scope 和 effect binding，历史 digest 本身不构成权限。
+- **accepted / admitted ≠ committed**：admission、ack 或 terminal 只表达各自 owner 的生命周期事实，不等于业务提交。
+
+### 2.7.2 维护规则
+
+- 新增或修改 owner 能力时，必须在同一 PR 更新对应矩阵行和权威证据链接。
+- `cross_machine` 只有在显式配置分布式协调器、连通性可验证且存在独立锁 + CAS/fencing 证据时才可声明；Memory/File 默认保持同机单写、顺序重开。
+- 矩阵不改变任何 `Supported` 判定；它只汇总 owner 结论，发现冲突时以 owner contract 和 gate 证据为准。
 
 ## 3. 契约与门禁映射
 

@@ -26,6 +26,12 @@ Team parallel/vote continuation is covered by `orchestration/teams/continuation_
 
 Evidence: `core/types/tool_resume_test.go` (spec validation, negotiation matrix, bounded reference fields), `tool/local/registry_resume_test.go` (declared admission, fail-closed outcomes), `core/runner/tool_resume_test.go` (Run does not pause on an undeclared tool), and the existing `core/runner/native_continuation_process_test.go` (completed tool not re-executed, Run/Stream parity). The focused command is `go test ./core/types/... ./tool/local/... ./core/runner/... -count=1`.
 
+## Event wakeup session affinity routing
+
+`orchestration/wakeuprouting` turns a bounded external event into a deterministic session/thread routing key, resolves the owning instance through `instanceregistry` affinity plus liveness, and returns an `AdmissionIntent` for the host. It is read-only: no register/bind, no admission submission, no handler execution, no acknowledgement and no cursor write. Unbound sessions, missing owners and backend failures fail closed (`ErrNoAffinity`, `ErrAffinityLost`, `ErrAffinityUnavailable`) and never fall back to an arbitrary live instance. `IdempotencyKey` is derived from source/event/session/thread; the host still owns CAS deduplication, admission and business commit.
+
+Evidence: `orchestration/wakeuprouting/routing_test.go` (deterministic intent, thread identity, fail-closed matrix, dead owner, bounds, MemoryRegistry end-to-end, read-only calls). Offline example: `go run ./examples/event-wakeup-routing` (bound/unbound plans and `wakeup.side_effects none`). Focused test: `go test ./orchestration/wakeuprouting/... -count=1`.
+
 ## Host resume admission revalidation
 
 `host_resume_admission.v1` opt-in guard 已在 source runner 接线；默认关闭，nil verifier fail-closed。公开 API、limits、错误与恢复范围见 [指南](guides/host-resume-admission.md)。以下文件是实际验收入口，完整代码门禁状态以 change verification.md 为准。

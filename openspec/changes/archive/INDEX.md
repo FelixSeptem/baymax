@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-11-26 22:34:35
+Updated: 2026-11-26 22:40:48
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -204,3 +204,4 @@ Updated: 2026-11-26 22:34:35
 - 200 -> redis-message-bridge-cross-instance
 - 201 -> durability-recovery-guarantee-matrix
 - 202 -> long-running-tool-resume-capability-negotiation
+- 203 -> event-wakeup-session-claim-routing

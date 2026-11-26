@@ -1,6 +1,6 @@
 # 运行时模块边界
 
-更新时间：2026-10-14
+更新时间：2026-11-26
 
 ## 执行图拓扑所有权边界
 
@@ -46,6 +46,10 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
   - 负责组合层接缝与调度桥接，不吸收 provider 协议逻辑或 transport 内部细节
   - 组合路径摘要仅通过标准事件注入（`run.finished` additive 字段），不直接写 diagnostics store
   - recovery 编排（load/validate/reconcile/resume）仅由 composer 收口；恢复快照与重放结果必须经标准事件进入 RuntimeRecorder 单写路径
+- `orchestration/wakeuprouting`
+  - 只读 planner：外部事件 → 确定性 session/thread routing key → `instanceregistry` affinity/liveness → `AdmissionIntent`
+  - 不注册/绑定实例、不提交 admission、不执行 handler、不 ack、不推进 cursor；无亲和或目标消失 fail-closed，不回退任意实例
+  - 只依赖标准库与 `orchestration/instanceregistry`；宿主仍拥有提交、幂等 CAS 与业务提交
 - `orchestration/invoke`
   - 统一同步远程调用抽象（`submit + wait + normalize`）
   - 负责 A2A 终态收敛、context 优先取消/超时语义、错误分层与 retryable 提示归一

@@ -38,6 +38,12 @@ Evidence: `orchestration/wakeuprouting/routing_test.go` (deterministic intent, t
 
 Evidence: `orchestration/proactivedriver/driver_test.go` (execute/dedupe, rejected, planner error, invalid intent, budget, executor error, admission duplicate, unknown outcome, idle run, constructor validation). Offline example: `go run ./examples/proactive-driver` (bound execution, unbound `no_affinity`, `driver.side_effects dispatcher=none`). Focused test: `go test ./orchestration/proactivedriver/... -count=1`.
 
+## Outbound notification delivery port
+
+`orchestration/outbounddelivery` 提供 reference-only `Descriptor` 与 `DeliverySink`，`WebhookSink` 是参考实现：2xx 送达，408/429/5xx 与网络错误在 `MaxAttempts` 内有界重试，其他状态终态失败；每次尝试设置 `Idempotency-Key`，错误与日志通过 `Redacted`/`RedactedTarget` 脱敏。包内无投递账本或跨调用去重，不承诺 exactly-once；scheduler terminal 与 mailbox ack 不等于送达。
+
+Evidence: `orchestration/outbounddelivery/descriptor_test.go` 与 `webhook_test.go`（字段边界、channel/target 校验、送达/重试/终态/网络/ctx 分类、HTTP 前校验、错误脱敏、默认配置）。Offline example: `go run ./examples/outbound-delivery`（`outcome=delivered`、`outcome=terminal`、`notification_service=none`）。Focused test: `go test ./orchestration/outbounddelivery/... -count=1`。
+
 ## Host resume admission revalidation
 
 `host_resume_admission.v1` opt-in guard 已在 source runner 接线；默认关闭，nil verifier fail-closed。公开 API、limits、错误与恢复范围见 [指南](guides/host-resume-admission.md)。以下文件是实际验收入口，完整代码门禁状态以 change verification.md 为准。

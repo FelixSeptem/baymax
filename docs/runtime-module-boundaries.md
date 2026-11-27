@@ -54,6 +54,10 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
   - 宿主侧单 worker 有界组合：trigger → `wakeuprouting` plan → 注入的 admission → 注入的 executor
   - 只拥有进程内幂等 ledger 与窗口预算；不建队列、dispatcher、消息总线、调度、终态、cursor 或 checkpoint 状态机
   - 只依赖标准库与 `orchestration/wakeuprouting`；admission/execution 仍委托宿主既有入口，failed 键不自动重试
+- `orchestration/outbounddelivery`
+  - reference-only 出站 descriptor + 宿主实现的最小 `DeliverySink`；webhook 参考实现只做有界投递重试与终态分类
+  - 每次尝试设置 `Idempotency-Key`；不拥有投递账本或 exactly-once，接收方负责去重与业务提交
+  - 只依赖标准库；不新增全局 notification service，scheduler terminal 与 mailbox ack 不等于送达
 - `orchestration/invoke`
   - 统一同步远程调用抽象（`submit + wait + normalize`）
   - 负责 A2A 终态收敛、context 优先取消/超时语义、错误分层与 retryable 提示归一

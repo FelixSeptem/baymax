@@ -32,6 +32,12 @@ Evidence: `core/types/tool_resume_test.go` (spec validation, negotiation matrix,
 
 Evidence: `orchestration/wakeuprouting/routing_test.go` (deterministic intent, thread identity, fail-closed matrix, dead owner, bounds, MemoryRegistry end-to-end, read-only calls). Offline example: `go run ./examples/event-wakeup-routing` (bound/unbound plans and `wakeup.side_effects none`). Focused test: `go test ./orchestration/wakeuprouting/... -count=1`.
 
+## Bounded proactive trigger loop
+
+`orchestration/proactivedriver` composes the wakeup planner with injected admission and execution ports for a single-worker host loop. Each idempotency key gets at most one admission attempt per process; non-fresh keys are skipped, planner errors leave the ledger untouched, rejected admissions never execute, and an exhausted process-local window budget returns `ErrBudgetExhausted` before a trigger is consumed. It owns no queue, dispatcher, terminal state, cursor or checkpoint, and `MemoryLedger` is process-local only.
+
+Evidence: `orchestration/proactivedriver/driver_test.go` (execute/dedupe, rejected, planner error, invalid intent, budget, executor error, admission duplicate, unknown outcome, idle run, constructor validation). Offline example: `go run ./examples/proactive-driver` (bound execution, unbound `no_affinity`, `driver.side_effects dispatcher=none`). Focused test: `go test ./orchestration/proactivedriver/... -count=1`.
+
 ## Host resume admission revalidation
 
 `host_resume_admission.v1` opt-in guard 已在 source runner 接线；默认关闭，nil verifier fail-closed。公开 API、limits、错误与恢复范围见 [指南](guides/host-resume-admission.md)。以下文件是实际验收入口，完整代码门禁状态以 change verification.md 为准。

@@ -50,6 +50,10 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
   - 只读 planner：外部事件 → 确定性 session/thread routing key → `instanceregistry` affinity/liveness → `AdmissionIntent`
   - 不注册/绑定实例、不提交 admission、不执行 handler、不 ack、不推进 cursor；无亲和或目标消失 fail-closed，不回退任意实例
   - 只依赖标准库与 `orchestration/instanceregistry`；宿主仍拥有提交、幂等 CAS 与业务提交
+- `orchestration/proactivedriver`
+  - 宿主侧单 worker 有界组合：trigger → `wakeuprouting` plan → 注入的 admission → 注入的 executor
+  - 只拥有进程内幂等 ledger 与窗口预算；不建队列、dispatcher、消息总线、调度、终态、cursor 或 checkpoint 状态机
+  - 只依赖标准库与 `orchestration/wakeuprouting`；admission/execution 仍委托宿主既有入口，failed 键不自动重试
 - `orchestration/invoke`
   - 统一同步远程调用抽象（`submit + wait + normalize`）
   - 负责 A2A 终态收敛、context 优先取消/超时语义、错误分层与 retryable 提示归一

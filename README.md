@@ -48,6 +48,7 @@ go run ./examples/01-chat-minimal
 
 OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap.md) 和 [归档索引](openspec/changes/archive/INDEX.md) 为准。能力边界和仍不支持的组合也见 [集成能力矩阵](docs/guides/integration.md)，不要从 package 名称或旧的 release snapshot 推断。
 
+- `model-visible-provenance-invariant`（X；已归档 211，已归档并稳定）：宿主 resolver 实现 `ProvenanceResolver` 时，每个进入模型请求的条目必须有可校验 provenance（reference/digest/length），缺失或漂移以稳定分类 fail-closed；记录不保留原文，不构成授权或业务提交。
 - `lifecycle-hook-mount-points`（T；已归档 210，已归档并稳定）：插件包 hook 必须声明 canonical 生命周期挂点（`before_acting`/`after_acting`/`before_reply` 等 6 个 phase），挂点为声明式契约，执行与失败语义仍由宿主与既有 hooks contract 拥有。
 - `layered-agents-md-instruction-loading`（V；已归档 209，已归档并稳定）：opt-in 的「全局 → 父目录由外到内 → 当前目录」分层技能发现，同名技能以更具体的层为准，层数受 `max_layer_depth` 预算约束；默认关闭，既有行为不变。详见 [归档记录](openspec/changes/archive/209-layered-agents-md-instruction-loading/)。
 - `compaction-retained-reasoning-audit`（W；已归档 208，已归档并稳定）：核查上下文压缩的保留边界——压缩只重写模型消息正文，system/protected 原样保留；React Plan Notebook 属 runner 控制面、推理摘要只走事件流，均不在压缩输入中；交付证据文档与契约测试，不改变运行时行为。详见 [核查文档](docs/compaction-retained-reasoning-audit.md) 与 [归档记录](openspec/changes/archive/208-compaction-retained-reasoning-audit/)。
@@ -103,7 +104,7 @@ OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap
 
 ### 示例
 
-`examples/01-chat-minimal`、`examples/quickstart`、`02-tool-loop-basic`、`03-mcp-mixed-call`、`04-streaming-interrupt`、`05-parallel-tools-fanout`、`06-async-job-progress`、`07-09` 多 agent 示例，以及 `examples/agent-modes/MATRIX.md` 模式矩阵。技能分层发现（`runtime.skill.discovery.ancestor_layers`）为 opt-in 配置能力，未新增示例；默认关闭，既有示例行为不变。
+`examples/01-chat-minimal`、`examples/quickstart`、`02-tool-loop-basic`、`03-mcp-mixed-call`、`04-streaming-interrupt`、`05-parallel-tools-fanout`、`06-async-job-progress`、`07-09` 多 agent 示例，以及 `examples/agent-modes/MATRIX.md` 模式矩阵。技能分层发现（`runtime.skill.discovery.ancestor_layers`）为 opt-in 配置能力，未新增示例；默认关闭，既有示例行为不变。宿主投影 provenance 不变量由调用方 resolver 是否实现 `ProvenanceResolver` 启用，同样未新增示例。
 
 Agent mode 专项门禁：`scripts/check-agent-mode-real-runtime-semantic-contract.sh`、`scripts/check-agent-mode-readme-runtime-sync-contract.sh`、`scripts/check-agent-mode-anti-template-contract.sh`、`scripts/check-agent-mode-doc-first-delivery-contract.sh`（Windows 使用同名 `.ps1` 入口）。
 

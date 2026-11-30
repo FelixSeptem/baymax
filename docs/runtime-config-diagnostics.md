@@ -2066,6 +2066,7 @@ Lifecycle Hooks + Tool Middleware fail-fast/降级语义：
 - skill preprocess 在 `fail_fast` 下于模型/工具执行前终止；`degrade` 下继续执行并写入 `skill_preprocess_status=degraded` 与 canonical reason。
 - `SkillBundle -> tool whitelist` 受 Sandbox Egress + Adapter Allowlist sandbox/allowlist 上界约束，超界条目在 `fail_fast` 下阻断，在 `first_win` 下过滤并记录拒绝计数。
 - 分层发现（`ancestor_layers=true`）层序为 `global_root` → 祖先目录由外到内（受 `max_layer_depth` 约束）→ 当前 root；同名技能以更具体的层覆盖，层内保持 `first_win`；输出按 name/path 稳定排序。
+- 宿主投影的 provenance 不变量不新增配置键：是否启用由宿主 resolver 是否实现 `hostprojection.ProvenanceResolver` 决定，属于 constructor/API 契约；既有 `Resolve` 路径与配置默认值不变。
 - 插件包 hook 的 `phase` 复用本节 6 个 lifecycle phase 词表（`before_reasoning|after_reasoning|before_acting|after_acting|before_reply|after_reply`）；该字段属于 `plugin-bundle` 契约，不新增运行时配置键，也不改变 `runtime.hooks.*` 的默认值与校验。
 - `global_root` 不可读或不是目录时按 `runtime.skill.discovery.global_root` fail-fast；`ancestor_layers=false` 时完全沿用旧路径，不解析 `global_root` 与祖先目录。
 

@@ -295,6 +295,76 @@ func TestAssemblerRestoreProjectedHandoffRejectsCapabilityExpansionBeforeHostRes
 	}
 }
 
+func TestAssemblerEnforcesProvenanceWhenHostResolverSupportsIt(t *testing.T) {
+	cfg := runtimeconfig.DefaultConfig().ContextAssembler
+	cfg.JournalPath = filepath.Join(t.TempDir(), "journal.jsonl")
+	assembler := New(func() runtimeconfig.ContextAssemblerConfig { return cfg })
+	descriptor := validHostProjection(t)
+	material := hostprojection.Material{Role: "system", Content: "provenance-bound context"}
+	resolver := &hostProjectionProvenanceResolver{
+		hostProjectionResolver: hostProjectionResolver{material: material},
+		provenance: hostprojection.EntryProvenance{
+			Reference: descriptor.SourceReferences[0].Reference,
+			Digest:    descriptor.SourceReferences[0].Digest,
+			Length:    len(material.Role) + len(material.Content),
+		},
+	}
+	baseMessages := []types.Message{{Role: "user", Content: "original request"}}
+
+	assembled, _, err := assembler.Assemble(context.Background(), types.ContextAssembleRequest{
+		RunID: "run-host-provenance-valid", SessionID: "session-host-provenance-valid", PrefixVersion: semanticPrefixVersion, Messages: baseMessages,
+		HostContextProjection: &descriptor, HostContextResolver: resolver,
+	}, types.ModelRequest{RunID: "run-host-provenance-valid", Messages: baseMessages})
+	if err != nil {
+		t.Fatalf("Assemble() error = %v", err)
+	}
+	if len(assembled.Messages) != 2 || assembled.Messages[1].Content != material.Content {
+		t.Fatalf("assembled messages = %#v, want provenance-backed material", assembled.Messages)
+	}
+}
+
+func TestAssemblerRejectsProvenanceMismatchBeforeInjection(t *testing.T) {
+	cfg := runtimeconfig.DefaultConfig().ContextAssembler
+	cfg.JournalPath = filepath.Join(t.TempDir(), "journal.jsonl")
+	assembler := New(func() runtimeconfig.ContextAssemblerConfig { return cfg })
+	descriptor := validHostProjection(t)
+	material := hostprojection.Material{Role: "system", Content: "must not be injected"}
+	resolver := &hostProjectionProvenanceResolver{
+		hostProjectionResolver: hostProjectionResolver{material: material},
+		provenance: hostprojection.EntryProvenance{
+			Reference: descriptor.SourceReferences[0].Reference,
+			Digest:    descriptor.SourceReferences[0].Digest,
+			Length:    len(material.Role) + len(material.Content) + 1,
+		},
+	}
+	baseMessages := []types.Message{{Role: "user", Content: "original request"}}
+
+	assembled, _, err := assembler.Assemble(context.Background(), types.ContextAssembleRequest{
+		RunID: "run-host-provenance-mismatch", SessionID: "session-host-provenance-mismatch", PrefixVersion: semanticPrefixVersion, Messages: baseMessages,
+		HostContextProjection: &descriptor, HostContextResolver: resolver,
+	}, types.ModelRequest{RunID: "run-host-provenance-mismatch", Messages: baseMessages})
+	if err == nil {
+		t.Fatal("Assemble() error = nil, want provenance mismatch rejection")
+	}
+	if code := hostProjectionCode(t, err); code != hostprojection.CodeProvenanceMismatch {
+		t.Fatalf("error code = %q, want %q", code, hostprojection.CodeProvenanceMismatch)
+	}
+	for _, message := range assembled.Messages {
+		if strings.Contains(message.Content, material.Content) {
+			t.Fatal("material was injected despite provenance mismatch")
+		}
+	}
+}
+
+type hostProjectionProvenanceResolver struct {
+	hostProjectionResolver
+	provenance hostprojection.EntryProvenance
+}
+
+func (r *hostProjectionProvenanceResolver) Provenance(_ hostprojection.SourceReference, _ hostprojection.Material) (hostprojection.EntryProvenance, error) {
+	return r.provenance, nil
+}
+
 func hostProjectionCode(t *testing.T, err error) hostprojection.Code {
 	t.Helper()
 	classified, ok := err.(*hostprojection.Error)

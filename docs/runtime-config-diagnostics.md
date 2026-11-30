@@ -1276,9 +1276,9 @@ Mailbox diagnostics additive 字段（Mailbox Runtime Wiring）：
 
 Compatibility Window (additive summary fields)
 - 兼容窗口规则：`additive + nullable + default`
-- 缺失的 additive 字段按下述默认值解释
-- 未来未知的 additive 字段会被安全忽略
-- 既有字段语义保持不变
+- missing additive fields resolve to documented default values（缺失的 additive 字段按下述默认值解释）
+- unknown future additive fields are safely ignored（未来未知的 additive 字段会被安全忽略）
+- pre-existing field semantics remain unchanged（既有字段语义保持不变）
 
 编排聚合摘要 additive 字段（contract markers）：
 - `composer_managed`
@@ -2361,3 +2361,7 @@ Child continuation 准入报告 source-owned 的 checkpoint、graph、attempt、
 # Child continuation 不新增运行时配置
 
 Composer child continuation 的 source position 通过显式注入的 child history owner 与 continuation store 绑定。该合同不新增 runtime 配置键、默认值或诊断字段；所选 owner 的 deployment scope 仍是受支持 restore 声明的权威依据。
+
+## 插件包（无新增配置键）
+
+`extension/plugin` 与 `extension/plugin/hookproc` 不新增 env/file/default/hot-update 键，也不新增 QueryRuns 字段或 RuntimeRecorder writer。新增稳定 reason code 仅用于失败分类：`plugin.missing_field`、`plugin.invalid_field`、`plugin.bound_exceeded`、`plugin.duplicate_contribution`、`plugin.identity_conflict`、`plugin.digest_mismatch`、`plugin.invalid_response`、`plugin.output_overflow`；hook 超时、panic 与执行失败仍复用 `extension.*` 分类。插件安装（`plugin.lock.v1`）与准入（`extension.Admit`）是两段独立事实；配置层不提供 marketplace、动态加载或信任链开关。

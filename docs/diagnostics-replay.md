@@ -150,6 +150,10 @@ _ = out // deterministic normalized output
 
 既有 replay fixture 保持字节兼容。新增字段为 additive 且 nullable；consumer 可以忽略未知字段，并把缺失的 reference 视为 absent。回滚会移除这些 fixture namespace 与 gate 调用，不改变既有 D1、Agent Runtime Protocol、Realtime 或 snapshot replay 行为。
 
+## 插件包契约 fixture
+
+`extension/plugin` 的 bundle/lock 与 `extension/plugin/hookproc` 的子进程协议由单元测试覆盖，不引入持久化事件 fixture：清单校验、命名空间映射、锁文件排序/原子写入与 digest 校验都是纯函数或本地文件操作，子进程用例通过测试辅助进程构造。该 fixture 只作为只读契约证据，不是诊断事件源，也不参与 replay 恢复、重试或 business effect 提交。聚焦命令：`go test ./extension/plugin/... -count=1`。
+
 ## CI 门禁
 
 - Linux: `bash scripts/check-diagnostics-replay-contract.sh`

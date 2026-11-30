@@ -20,10 +20,18 @@ extension manifest、版本、lifecycle hook 和 conformance evidence 由 extens
 
 discover → validate → initialize → run → close。初始化失败不污染宿主已生效配置；回滚通过卸载或上一个 manifest 完成。
 
+## 插件包与进程外 hook
+
+- `extension/plugin` 只做组合：`Bundle` 声明 hooks/tools/skills/mcp_servers，`ValidateBundle` 对有界字段 fail-closed，`Descriptors()` 复用既有 `extension.Descriptor`。
+- 命名空间是确定性的：模型可见工具名为 `plugin:<bundle>:<tool>`，描述符 identity 为 `<bundle>-<item>`；跨 bundle 坍缩到同一 identity 时拒绝而不是按顺序择一。
+- `plugin.lock.v1` 只表达已安装/已启用：按 name 稳定排序、临时文件 + rename 原子替换、digest 不一致 fail-closed；准入仍由 `extension.Admit` 决定，安装不等于业务提交。
+- `extension/plugin/hookproc` 用显式 argv 启动子进程，单行 JSON 请求/响应，限制超时与输出字节；失败分类复用 `extension.Execute`，不经过 shell，不在包内重试。
+- 明确不做：Go plugin/WASM 动态加载、marketplace/registry、签名信任链、全局插件注册表。
+
 ## 可观测性
 
 每个 hook 记录 extension id、阶段、错误和耗时，遵守隐私边界。
 
 ## 验证 / 来源链接
 
-`bash scripts/check-extension-lifecycle-contract-replay.sh`；[external extension guide](../external-adapter-template-index.md)、[设计原则](../architecture/design-principles.md)。
+`bash scripts/check-extension-lifecycle-contract-replay.sh`；`go test ./extension/plugin/... -count=1`；[插件包示例](../../examples/plugin-bundle/README.md)；[external extension guide](../external-adapter-template-index.md)、[设计原则](../architecture/design-principles.md)。

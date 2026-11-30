@@ -111,6 +111,11 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
   - external authoring conformance 仅消费 extension/adapter/policy/sandbox 的 source-owned 投影；不执行不受信任源码、不拥有第二套生命周期或终态状态机
   - 有界的 Hook/tool 执行、turn 快照/保存点、activation 生成/重载/回滚
   - 不直接写 diagnostics；生命周期事件必须经 `observability/event.RuntimeRecorder`
+- `extension/plugin`
+  - 组合层只做 bundle 清单校验、命名空间与锁文件：公开工具名为 `plugin:<bundle>:<tool>`，传给 `extension` 的描述符 identity 为 `<bundle>-<item>`
+  - `plugin.lock.v1` 按 name 稳定排序、临时文件 + rename 原子替换、digest 不一致 fail-closed；锁文件只表达安装/启用，不表达准入或业务提交
+  - `extension/plugin/hookproc` 只做 argv-only 子进程传输与有界 I/O，超时/panic/执行失败复用 `extension.Execute` 分类；不解析 shell、不加载 Go plugin/WASM、不提供 marketplace 或签名信任链
+  - 不注册工具、不执行 hook、不写诊断；工具注册与 runtime 接线仍由宿主完成
 - `adapter/scaffold`
   - 外部 adapter 脚手架生成与模板收口
   - 生成 manifest/conformance/negotiation baseline 测试骨架

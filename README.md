@@ -28,6 +28,7 @@ go run ./examples/01-chat-minimal
 - contract/replay/gate 作为离线、bounded、可重复的证据。
 - opt-in 外部沙箱运行时 adapter（`e2b` / `open-sandbox` / `anthropic-sandbox-runtime`，以及 offline onboarding 用的 `local`），统一映射到既有四种 canonical backend；默认 `Disabled`，不改变 `observe` + `default_action=host` 姿态，也不声明本仓自带真实隔离执行器。见 [外部适配模板索引](docs/external-adapter-template-index.md) 与 [适配迁移映射](docs/adapter-migration-mapping.md)。
 - opt-in 原生执行事件 adapter：真实回调、独立宿主 references、保守 source capabilities 和有界观察失败反馈，见 [接入示例](examples/native-execution-events/README.md)。
+- reference-only 插件包契约：`extension/plugin` 提供 bundle 清单、`plugin:<bundle>:<tool>` 命名空间与 `plugin.lock.v1` 锁文件，`extension/plugin/hookproc` 提供 argv-only 有界子进程 hook；不做 marketplace、动态加载或签名信任链。见 [插件包示例](examples/plugin-bundle/README.md)。
 
 不提供自动 Provider 探测、隐式全局 registry、远程控制面或跨租户状态。架构与依赖边界见 [架构总览](docs/architecture/overview.md)、[设计原则](docs/architecture/design-principles.md) 和 [模块 ownership](docs/architecture/module-ownership.md)。
 
@@ -49,6 +50,7 @@ OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap
 
 - `bounded-proactive-trigger-loop`（Q；已归档 205，已归档并稳定）：新增 `orchestration/proactivedriver` 宿主侧单 worker 有界驱动，把 `wakeuprouting` 的 admission intent 经注入的 admission/executor 完成闭环；进程内幂等与窗口预算，planner 错误不认领、rejected 不执行、预算耗尽不消费 trigger，不建全局 dispatcher、队列或终态。详见 [归档记录](openspec/changes/archive/205-bounded-proactive-trigger-loop/) 与 [路线图](docs/development-roadmap.md)。
 - `outbound-notification-delivery-port`（R；已归档 206，已归档并稳定）：新增 `orchestration/outbounddelivery` reference-only 出站 descriptor 与最小 webhook `DeliverySink`；2xx 送达，408/429/5xx 与网络错误有界重试、其他状态终态失败，`Idempotency-Key` 由接收方去重，错误与日志脱敏；不建全局 notification service、投递账本或 exactly-once。详见 [归档记录](openspec/changes/archive/206-outbound-notification-delivery-port/) 与 [路线图](docs/development-roadmap.md)。
+- `plugin-bundle-contract`（S；已归档 207，已归档并稳定）：新增 `extension/plugin` bundle 清单、`plugin:<bundle>:<tool>` 命名空间与 `plugin.lock.v1` 锁文件（稳定排序、原子替换、digest fail-closed），以及 `extension/plugin/hookproc` argv-only 有界子进程 hook；准入仍归 `extension`，不做 marketplace、动态加载与签名信任链。详见 [归档记录](openspec/changes/archive/207-plugin-bundle-contract/) 与 [示例](examples/plugin-bundle/README.md)。
 - `multi-thread-session-parallel-semantics`（P；已归档 204，已归档并稳定）：只做语义决策——thread 是 session 内的因果 Run 链标识，不是并行执行单元；会话内并行 thread 在 0.x 显式 unsupported，并行表达走 teams 或独立 session，并给出反向决策所需的影响清单与负向用例。详见 [语义决策](docs/multi-thread-session-parallel-semantics.md) 与 [归档记录](openspec/changes/archive/204-multi-thread-session-parallel-semantics/)。
 - `event-wakeup-session-claim-routing`（O；已归档 203，已归档并稳定）：新增 `orchestration/wakeuprouting` 只读 planner，把外部事件转换为确定性 session/thread routing key，经既有 instance affinity 解析 owner 并产出 `AdmissionIntent`；无亲和/目标消失 fail-closed，不执行 handler、不 ack、不推进 cursor。详见 [归档记录](openspec/changes/archive/203-event-wakeup-session-claim-routing/) 与 [路线图](docs/development-roadmap.md)。
 - `long-running-tool-resume-capability-negotiation`（N；已归档 202，已归档并稳定）：工具通过可选 `ResumeSpec()` 显式声明可恢复边界，`tool/local` 在结果边界校验并在未声明时 fail-closed（`reason_code=tool_resume_unsupported`），不暂停、不 checkpoint；声明通过后复用既有 checkpoint，已完成 effect 不重跑，且不承诺 exactly-once。详见 [路线图](docs/development-roadmap.md)。

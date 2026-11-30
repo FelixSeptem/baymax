@@ -389,7 +389,7 @@ func resolveHostProjection(ctx context.Context, req types.ContextAssembleRequest
 	if req.HostContextProjection == nil {
 		return req, modelReq, nil
 	}
-	_, resolution, err := hostprojection.Resolve(ctx, *req.HostContextProjection, req.HostContextResolver)
+	resolution, err := resolveHostProjectionStrict(ctx, *req.HostContextProjection, req.HostContextResolver)
 	if err != nil {
 		return req, modelReq, err
 	}
@@ -399,6 +399,20 @@ func resolveHostProjection(ctx context.Context, req types.ContextAssembleRequest
 		modelReq.Messages = append(modelReq.Messages, message)
 	}
 	return req, modelReq, nil
+}
+
+// resolveHostProjectionStrict enforces the provenance invariant whenever the
+// injected host resolver can report provenance facts: every model-visible entry
+// must carry a record that matches the admitted descriptor and the resolved
+// byte length. Resolvers that do not implement hostprojection.ProvenanceResolver
+// keep the legacy contract.
+func resolveHostProjectionStrict(ctx context.Context, descriptor hostprojection.Descriptor, resolver hostprojection.Resolver) (hostprojection.Resolution, error) {
+	if provenanceResolver, ok := resolver.(hostprojection.ProvenanceResolver); ok {
+		_, resolution, _, err := hostprojection.ResolveWithProvenance(ctx, descriptor, provenanceResolver)
+		return resolution, err
+	}
+	_, resolution, err := hostprojection.Resolve(ctx, descriptor, resolver)
+	return resolution, err
 }
 
 func hostProjectionFailure(err error) string {

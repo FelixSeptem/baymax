@@ -263,7 +263,7 @@ func (a *Assembler) RestoreHandoffWithHostProjection(
 	if err != nil {
 		return handoff.RestoreResult{}, hostprojection.Resolution{}, err
 	}
-	_, resolution, err := hostprojection.Resolve(ctx, descriptor, hostResolver)
+	resolution, err := resolveHostProjectionStrict(ctx, descriptor, hostResolver)
 	if err != nil {
 		return handoff.RestoreResult{}, hostprojection.Resolution{}, err
 	}

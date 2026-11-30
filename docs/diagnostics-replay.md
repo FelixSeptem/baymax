@@ -152,7 +152,7 @@ _ = out // deterministic normalized output
 
 ## 插件包契约 fixture
 
-`extension/plugin` 的 bundle/lock 与 `extension/plugin/hookproc` 的子进程协议由单元测试覆盖，不引入持久化事件 fixture：清单校验、命名空间映射、锁文件排序/原子写入与 digest 校验都是纯函数或本地文件操作，子进程用例通过测试辅助进程构造。该 fixture 只作为只读契约证据，不是诊断事件源，也不参与 replay 恢复、重试或 business effect 提交。插件包 hook 的 `phase` 挂点是声明式字段：校验通过不产生事件、不启动子进程，hook 执行仍由宿主接线并经既有 extension hooks 诊断路径记录。聚焦命令：`go test ./extension/plugin/... -count=1`。
+`extension/plugin` 的 bundle/lock 与 `extension/plugin/hookproc` 的子进程协议由单元测试覆盖，不引入持久化事件 fixture：清单校验、命名空间映射、锁文件排序/原子写入与 digest 校验都是纯函数或本地文件操作，子进程用例通过测试辅助进程构造。该 fixture 只作为只读契约证据，不是诊断事件源，也不参与 replay 恢复、重试或 business effect 提交。插件包 hook 的 `phase` 挂点是声明式字段：校验通过不产生事件、不启动子进程，hook 执行仍由宿主接线并经既有 extension hooks 诊断路径记录。宿主投影的 provenance 记录同样不是诊断事件：它只含 reference/digest/length，不进入 replay、handoff 或 QueryRuns，也不保留解析后的原文。聚焦命令：`go test ./extension/plugin/... -count=1`。
 
 ## CI 门禁
 

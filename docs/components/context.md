@@ -20,6 +20,10 @@
 
 先校验预算与 scope，再按策略投影；超预算使用 bounded compaction，失败保留原 snapshot。
 
+## 压缩保留边界
+
+bounded compaction 只重写 `ModelRequest.Messages` 的正文，system 与 protected 消息原样保留；`ModelRequest.Input` 与 `ModelRequest.ToolResult` 只参与 token 估算、不被改写。React Plan Notebook 是 `core/runner` 的控制面对象，推理摘要只走事件流，两者都不在压缩输入中。详细核查与重开条件见 [上下文压缩保留边界核查](../compaction-retained-reasoning-audit.md)。
+
 ## 可观测性
 
 输出 projection evidence，由 recorder 记录原因、预算和 fallback，不写入 Provider 私有字段。

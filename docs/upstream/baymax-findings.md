@@ -6,7 +6,7 @@
 ## 来源（Provenance）
 
 - **当前 Baymax pin：** `v0.0.0-20261103091945-d2e08cd6dc8c`
-- **遗留 finding pin：** `v0.0.0-20261022053159-3d0ab5949790`
+- **遗留 finding pin（historical/legacy）：** `v0.0.0-20261022053159-3d0ab5949790`
 - **遗留状态：** 仅历史/遗留 provenance；它不能证明当前 pin 复现了相同观察。
 - **证据类别：** `contract-test` 表示确定性的仓库证据；`integration-test` 表示
   owner 接线与生命周期证据；`deployment-boundary` 表示结果以显式存储 profile 为
@@ -18,7 +18,7 @@ direct run 就提升某项能力。
 
 ## 当前 Pin 的发现
 
-### child/composer 续跑
+### Child/composer continuation（child/composer 续跑）
 
 - **当前 pin 状态：** `limited`
 - **证据类别：** `contract-test`、`integration-test`、`deployment-boundary`
@@ -32,7 +32,7 @@ direct run 就提升某项能力。
 - **能力后果：** planner 必须让未验证的 child/fanout 单元 fail-closed，且不得将其
   降级为 direct 执行。
 
-### 并行/投票 team 续跑
+### Parallel/vote team continuation（并行/投票 team 续跑）
 
 - **当前 pin 状态：** `limited`
 - **证据类别：** `contract-test`、`integration-test`、`deployment-boundary`
@@ -46,7 +46,7 @@ direct run 就提升某项能力。
 - **能力后果：** 终态执行证据不能把 `team_parallel` 或 `team_vote` 提升到已声明
   profile 之外，并且 planner 不得静默回退到 direct。
 
-### Source history 与投影恢复
+### Source history and projection recovery（Source history 与投影恢复）
 
 - **当前 pin 状态：** `limited`
 - **证据类别：** `contract-test`、`integration-test`、`deployment-boundary`
@@ -62,7 +62,7 @@ direct run 就提升某项能力。
 - **能力后果：** source 回放只读且有界；不能宣称其为通用的多进程持久回放，也不能
   宣称其为 source/投影事务。
 
-### Mailbox 生命周期
+### Mailbox lifecycle（Mailbox 生命周期）
 
 - **当前 pin 状态：** `limited`
 - **证据类别：** `contract-test`、`integration-test`
@@ -76,7 +76,7 @@ direct run 就提升某项能力。
 - **能力后果：** 不要从重投、租约回收、回调历史或 mailbox 游标推断 Agent 续跑。
   未来任何 Agent 暂停恢复都需要显式 API 和单独的 finding。
 
-### 原生取消与超时
+### Native cancellation and timeout（原生取消与超时）
 
 - **当前 pin 状态：** `limited`
 - **证据类别：** `contract-test`、`integration-test`
@@ -88,7 +88,7 @@ direct run 就提升某项能力。
 - **能力后果：** 在没有 owner 证据时，原生取消/超时结果不得被呈现为完全持久的产品
   控制绑定。
 
-### 原生因果重试
+### Native causal retry（原生因果重试）
 
 - **当前 pin 状态：** `limited`
 - **证据类别：** `contract-test`、`integration-test`
@@ -107,13 +107,14 @@ direct run 就提升某项能力。
 - **观察结果：** 本次刷新没有 endpoint/model/key 配置，因此 live-smoke 有意保持
   `skipped-unconfigured`。
 - **未解决边界：** 未观察到当前 pin 的真实 provider 请求；该状态既不是 Baymax 上游
-  缺陷，也不是成功声明。
+  缺陷（not a Baymax upstream bug），也不是成功声明。
 - **能力后果：** 离线 direct/child/team/workflow/mailbox 证据不能替代真实 provider
   冒烟。在做出任何 live 声明之前，必须另行用已配置的运行覆盖这些 provider 路径。
 
 ## 解释规则
 
-上述发现保留了这些否定性结论：执行接线不是续跑恢复；same-host 证据不是跨机器支持；
-source history 与外部投影是两个分离的非原子提交；mailbox 生命周期回放不是 Agent
+上述发现保留了这些否定性结论：执行接线不是续跑恢复；same-host 证据不是跨机器
+（cross-machine）支持；source history 与外部投影（source/projection）是两个分离的
+非原子（non-atomic）提交；mailbox 生命周期回放不是 Agent
 continuation owner；`skipped-unconfigured` 既不是上游失败，也不是通过的 live 测试。
 不受支持的能力单元在 planner 中保持 fail-closed。

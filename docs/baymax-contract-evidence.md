@@ -17,7 +17,7 @@
 | mailbox lifecycle | verified | 对投递/租约/ack/DLQ 为 verified | 作为 Agent continuation 为 not-verified | 仅对 mailbox 生命周期回放为 verified | skipped-unconfigured | mailbox 保持生命周期 owner；Agent owner 单独存在 |
 | native cancellation / timeout | verified | 在原生 source 边界为 verified | 对所有产品控制绑定为 not-verified | 对跨 store 原子投影为 not-verified | skipped-unconfigured | 原生安全点加 source 终态证据 |
 | native causal retry | verified | 对 source 因果与不可变先前终态为 verified | 对产品级重试绑定为 not-verified | limited；不重放不确定 effect | skipped-unconfigured | 原生 source owner 与 effect 幂等 owner 保持分离 |
-| provider live 路径 | 本次刷新中 not-verified | 本次刷新中 not-verified | 本次刷新中 not-verified | 本次刷新中 not-verified | skipped-unconfigured | 需要 endpoint、model 与 key |
+| provider live paths | 本次刷新中 not-verified | 本次刷新中 not-verified | 本次刷新中 not-verified | 本次刷新中 not-verified | skipped-unconfigured | 需要 endpoint、model 与 key |
 
 ## 证据维度
 
@@ -45,5 +45,5 @@ planner 中保持 unsupported；不得静默降级为 direct。
 
 ## 历史 pin 规则
 
-较早的 finding pin `v0.0.0-20261022053159-3d0ab5949790` 仅属于历史/遗留 provenance。
+较早的 finding pin `v0.0.0-20261022053159-3d0ab5949790` 仅属于历史/遗留（historical/legacy）provenance。
 在声明当前能力证据时，绝不能用它替代上文的当前 pin。

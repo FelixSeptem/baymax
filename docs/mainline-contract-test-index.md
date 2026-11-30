@@ -676,6 +676,13 @@ and `TestComposerResumeChildContinuationRejectsSourceGapBeforeClaim` in
 gate runs these with the affected owner packages; child capability promotion
 remains unsupported until its complete per-reason owner evidence is available.
 
+## Plugin bundle contract
+
+Owner: `extension`; contract: `plugin-bundle-contract`.
+`extension/plugin` validates bounded bundle manifests, derives deterministic `plugin:<bundle>:<tool>` names and `<bundle>-<item>` descriptor identities, and applies `plugin.lock.v1` with stable ordering, atomic replacement and digest fail-closed checks. `extension/plugin/hookproc` runs argv-only hook processes with single-line JSON and bounded timeout/output, reusing the existing `extension` failure taxonomy. Admission stays owned by `extension.Admit`; a lock entry is installation state, never admission or business commit.
+
+Evidence: `extension/plugin/bundle_test.go` (manifest bounds, duplicate/collapsed identities, namespacing), `extension/plugin/lock_test.go` (deterministic ordering, atomic save, digest mismatch, invalid document leaves the file untouched), `extension/plugin/hookproc/runner_test.go` (allow/deny/modify, invalid JSON, non-zero exit, output overflow, timeout, unknown decision). Offline example: `go run ./examples/plugin-bundle` (`plugin.marketplace=none`, `plugin.dynamic_loading=none`). Focused test: `go test ./extension/plugin/... -count=1`.
+
 ## Attention diagnostics projection
 
 Owner: `runtime/diagnostics`; contract: `attention-diagnostics-projection`.

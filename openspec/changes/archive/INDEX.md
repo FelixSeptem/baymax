@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-11-27 09:27:04
+Updated: 2026-11-30 23:02:17
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -208,3 +208,4 @@ Updated: 2026-11-27 09:27:04
 - 204 -> multi-thread-session-parallel-semantics
 - 205 -> bounded-proactive-trigger-loop
 - 206 -> outbound-notification-delivery-port
+- 207 -> plugin-bundle-contract

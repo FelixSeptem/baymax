@@ -23,6 +23,7 @@ discover → validate → initialize → run → close。初始化失败不污�
 ## 插件包与进程外 hook
 
 - `extension/plugin` 只做组合：`Bundle` 声明 hooks/tools/skills/mcp_servers，`ValidateBundle` 对有界字段 fail-closed，`Descriptors()` 复用既有 `extension.Descriptor`。
+- 每个 hook 必须声明生命周期挂点（`phase`），取值复用运行时既有 6 个 phase：`before_reasoning|after_reasoning|before_acting|after_acting|before_reply|after_reply`。挂点是声明式契约：`before_acting`/`after_acting` 对应工具前后，`before_reply` 对应终态前；`extension/plugin` 不执行 hook，具体调用时机与失败语义仍由宿主和既有 hooks contract 拥有。缺失 phase 返回 `plugin.missing_field`，非法值返回 `plugin.invalid_field`，字段路径为 `hooks[i].phase`。
 - 命名空间是确定性的：模型可见工具名为 `plugin:<bundle>:<tool>`，描述符 identity 为 `<bundle>-<item>`；跨 bundle 坍缩到同一 identity 时拒绝而不是按顺序择一。
 - `plugin.lock.v1` 只表达已安装/已启用：按 name 稳定排序、临时文件 + rename 原子替换、digest 不一致 fail-closed；准入仍由 `extension.Admit` 决定，安装不等于业务提交。
 - `extension/plugin/hookproc` 用显式 argv 启动子进程，单行 JSON 请求/响应，限制超时与输出字节；失败分类复用 `extension.Execute`，不经过 shell，不在包内重试。

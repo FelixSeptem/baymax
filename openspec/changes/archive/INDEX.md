@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-12-01 00:23:00
+Updated: 2026-12-01 00:28:18
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -211,3 +211,4 @@ Updated: 2026-12-01 00:23:00
 - 207 -> plugin-bundle-contract
 - 208 -> compaction-retained-reasoning-audit
 - 209 -> layered-agents-md-instruction-loading
+- 210 -> lifecycle-hook-mount-points

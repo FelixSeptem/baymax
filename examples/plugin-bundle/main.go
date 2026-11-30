@@ -49,7 +49,7 @@ func run() error {
 		Digest:  plugin.DigestBytes(raw),
 		Source:  extension.SourceBundle,
 		Hooks: []plugin.HookSpec{
-			{Name: "audit", Command: []string{"demo-audit"}},
+			{Name: "audit", Phase: plugin.HookPhaseBeforeActing, Command: []string{"demo-audit"}},
 		},
 		Tools: []plugin.ToolSpec{
 			{Name: "echo", Description: "echo the input payload"},
@@ -77,6 +77,7 @@ func run() error {
 	fmt.Println("plugin.bundle=valid")
 	fmt.Printf("plugin.namespace=%s\n", validated.Namespace())
 	fmt.Printf("plugin.tool=%s\n", plugin.ToolName(validated.Name, "echo"))
+	fmt.Printf("plugin.hook_phase=%s\n", validated.Hooks[0].Phase)
 	fmt.Printf("plugin.descriptor_count=%d\n", len(descriptors))
 	fmt.Printf("plugin.admission=%s\n", decision.Outcome)
 	fmt.Printf("plugin.lock_entry=%s@%s\n", lockName, locked.Version)

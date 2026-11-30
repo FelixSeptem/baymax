@@ -36,9 +36,46 @@ const (
 
 var bundleNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
+// Canonical hook mount points. They mirror the runtime lifecycle hook phases so a
+// bundle can declare where the host should invoke its process hook. This package
+// neither executes nor enforces the phase; execution stays host-owned.
+const (
+	HookPhaseBeforeReasoning = "before_reasoning"
+	HookPhaseAfterReasoning  = "after_reasoning"
+	HookPhaseBeforeActing    = "before_acting"
+	HookPhaseAfterActing     = "after_acting"
+	HookPhaseBeforeReply     = "before_reply"
+	HookPhaseAfterReply      = "after_reply"
+)
+
+var canonicalHookPhases = []string{
+	HookPhaseBeforeReasoning,
+	HookPhaseAfterReasoning,
+	HookPhaseBeforeActing,
+	HookPhaseAfterActing,
+	HookPhaseBeforeReply,
+	HookPhaseAfterReply,
+}
+
+// HookPhases returns a copy of the canonical mount-point list.
+func HookPhases() []string {
+	return append([]string(nil), canonicalHookPhases...)
+}
+
+// ValidHookPhase reports whether phase is one of the canonical mount points.
+func ValidHookPhase(phase string) bool {
+	for _, candidate := range canonicalHookPhases {
+		if phase == candidate {
+			return true
+		}
+	}
+	return false
+}
+
 // HookSpec declares one process hook contributed by a bundle.
 type HookSpec struct {
 	Name      string   `json:"name"`
+	Phase     string   `json:"phase"`
 	Command   []string `json:"command"`
 	TimeoutMS int      `json:"timeout_ms,omitempty"`
 }
@@ -162,6 +199,16 @@ func ValidateBundle(in Bundle) (Bundle, error) {
 			return Bundle{}, duplicateContribution(fmt.Sprintf("hooks[%d].name", i))
 		}
 		hookNames[hook.Name] = struct{}{}
+		if hook.Phase == "" {
+			return Bundle{}, &contractError{code: ReasonMissingField, field: fmt.Sprintf("hooks[%d].phase", i), msg: "phase must not be empty"}
+		}
+		if !ValidHookPhase(hook.Phase) {
+			return Bundle{}, &contractError{
+				code:  ReasonInvalidField,
+				field: fmt.Sprintf("hooks[%d].phase", i),
+				msg:   "phase must be one of the canonical lifecycle mount points",
+			}
+		}
 		if len(hook.Command) == 0 {
 			return Bundle{}, &contractError{code: ReasonMissingField, field: fmt.Sprintf("hooks[%d].command", i), msg: "command must not be empty"}
 		}
@@ -241,6 +288,7 @@ func normalizeBundle(in Bundle) Bundle {
 	hooks := make([]HookSpec, 0, len(in.Hooks))
 	for _, hook := range in.Hooks {
 		hook.Name = strings.TrimSpace(hook.Name)
+		hook.Phase = strings.ToLower(strings.TrimSpace(hook.Phase))
 		hook.Command = append([]string(nil), hook.Command...)
 		hooks = append(hooks, hook)
 	}

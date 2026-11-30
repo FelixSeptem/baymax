@@ -46,6 +46,9 @@ runtime skill 子域（由 runner 在 Run/Stream 前统一接线）：
 - discovery：
   - `runtime.skill.discovery.mode=agents_md|folder|hybrid`
   - `runtime.skill.discovery.roots`（`folder|hybrid` 模式必填）
+  - `runtime.skill.discovery.ancestor_layers`（默认 `false`；opt-in 分层发现）
+  - `runtime.skill.discovery.max_layer_depth`（默认 `8`，`0..32`）
+  - `runtime.skill.discovery.global_root`（默认空；可读绝对目录，最低优先级）
 - preprocess：
   - `runtime.skill.preprocess.enabled`
   - `runtime.skill.preprocess.phase=before_run_stream`
@@ -54,6 +57,15 @@ runtime skill 子域（由 runner 在 Run/Stream 前统一接线）：
   - `runtime.skill.bundle_mapping.prompt_mode=disabled|append`
   - `runtime.skill.bundle_mapping.whitelist_mode=disabled|merge`
   - `runtime.skill.bundle_mapping.conflict_policy=fail_fast|first_win`
+
+分层发现（`ancestor_layers=true`）：
+
+- 层序：`global_root`（最低）→ 每个 root 的祖先目录由外到内（最多 `max_layer_depth` 层）→ root 自身（最高）。
+- 冲突：跨层同名技能由更具体的层覆盖；层内保持 `first_win`（`hybrid` 下 `AGENTS.md` 先于 folder）。
+- 输出：按 `name`、`path` 稳定排序；root 路径大小写不敏感去重。
+- 失败：`global_root` 不可读/非目录时以 `runtime.skill.discovery.global_root` fail-fast。
+- 观测：`skill.discovered` 新增 `ancestor_layers` 与 `layer_count`（additive）。
+- 边界：发现只产出 metadata，技能正文仍由触发后的 `Compile` 读取。
 
 约束：
 

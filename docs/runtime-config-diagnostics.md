@@ -2051,6 +2051,9 @@ Lifecycle Hooks + Tool Middleware 配置域（默认值）：
 - `runtime.tool_middleware.timeout`（`2s`）
 - `runtime.skill.discovery.mode`（`agents_md`，可选 `agents_md|folder|hybrid`）
 - `runtime.skill.discovery.roots`（默认空；`folder|hybrid` 模式下必填）
+- `runtime.skill.discovery.ancestor_layers`（`false`；开启后按「全局 → 父目录由外到内 → 当前目录」分层发现，当前目录最高优先级）
+- `runtime.skill.discovery.max_layer_depth`（`8`，允许 `0..32`，`0` 视为默认；每个 root 向上遍历的最大祖先层数）
+- `runtime.skill.discovery.global_root`（默认空；非空时必须是可读绝对目录，作为最低优先级层；不可读时 fail-fast）
 - `runtime.skill.preprocess.enabled`（`false`）
 - `runtime.skill.preprocess.phase`（`before_run_stream`）
 - `runtime.skill.preprocess.fail_mode`（`fail_fast`）
@@ -2062,6 +2065,8 @@ Lifecycle Hooks + Tool Middleware fail-fast/降级语义：
 - hooks 与 middleware 在 `fail_fast` 下返回 deterministic classified error，在 `degrade` 下继续执行并写入 warning + 诊断 reason。
 - skill preprocess 在 `fail_fast` 下于模型/工具执行前终止；`degrade` 下继续执行并写入 `skill_preprocess_status=degraded` 与 canonical reason。
 - `SkillBundle -> tool whitelist` 受 Sandbox Egress + Adapter Allowlist sandbox/allowlist 上界约束，超界条目在 `fail_fast` 下阻断，在 `first_win` 下过滤并记录拒绝计数。
+- 分层发现（`ancestor_layers=true`）层序为 `global_root` → 祖先目录由外到内（受 `max_layer_depth` 约束）→ 当前 root；同名技能以更具体的层覆盖，层内保持 `first_win`；输出按 name/path 稳定排序。
+- `global_root` 不可读或不是目录时按 `runtime.skill.discovery.global_root` fail-fast；`ancestor_layers=false` 时完全沿用旧路径，不解析 `global_root` 与祖先目录。
 
 Lifecycle Hooks + Tool Middleware additive diagnostics 字段（`additive + nullable + default`）：
 - hooks/middleware：`hooks_enabled`、`hooks_fail_mode`、`hooks_phases`、`tool_middleware_enabled`、`tool_middleware_fail_mode`

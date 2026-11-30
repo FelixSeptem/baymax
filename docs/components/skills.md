@@ -20,6 +20,8 @@ loader 依赖 skill 目录和受控 provider；禁止隐式修改仓库或绕过
 
 discover → read full instructions → resolve references → apply bounded actions。缺失 skill 时提供 fallback，不伪造资源。
 
+分层发现默认关闭；开启 `runtime.skill.discovery.ancestor_layers` 后，loader 按「全局 → 父目录由外到内 → 当前目录」合并技能声明，越具体的层优先级越高，层数受 `max_layer_depth` 预算约束。发现阶段只产出 metadata，正文仍由触发后的 `Compile` 读取；祖先目录中的 `AGENTS.md` 由宿主负责审查，不建议放置敏感技能。
+
 ## 可观测性
 
 记录 skill selection 和资源读取范围；不记录不必要的用户内容。

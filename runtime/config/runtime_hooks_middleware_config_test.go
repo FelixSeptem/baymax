@@ -48,6 +48,19 @@ func TestRuntimeHooksToolMiddlewareSkillConfigDefaults(t *testing.T) {
 			RuntimeSkillDiscoveryModeAgentsMD,
 		)
 	}
+	if cfg.Runtime.Skill.Discovery.AncestorLayers {
+		t.Fatal("runtime.skill.discovery.ancestor_layers = true, want false")
+	}
+	if cfg.Runtime.Skill.Discovery.MaxLayerDepth != DefaultRuntimeSkillDiscoveryMaxLayerDepth {
+		t.Fatalf(
+			"runtime.skill.discovery.max_layer_depth = %d, want %d",
+			cfg.Runtime.Skill.Discovery.MaxLayerDepth,
+			DefaultRuntimeSkillDiscoveryMaxLayerDepth,
+		)
+	}
+	if cfg.Runtime.Skill.Discovery.GlobalRoot != "" {
+		t.Fatalf("runtime.skill.discovery.global_root = %q, want empty", cfg.Runtime.Skill.Discovery.GlobalRoot)
+	}
 	if cfg.Runtime.Skill.Preprocess.Enabled {
 		t.Fatal("runtime.skill.preprocess.enabled = true, want false")
 	}
@@ -101,6 +114,9 @@ func TestRuntimeHooksToolMiddlewareSkillConfigEnvOverridePrecedence(t *testing.T
 	t.Setenv("BAYMAX_RUNTIME_TOOL_MIDDLEWARE_FAIL_MODE", RuntimeToolMiddlewareFailModeDegrade)
 	t.Setenv("BAYMAX_RUNTIME_SKILL_DISCOVERY_MODE", RuntimeSkillDiscoveryModeHybrid)
 	t.Setenv("BAYMAX_RUNTIME_SKILL_DISCOVERY_ROOTS", envRootA+","+envRootB)
+	t.Setenv("BAYMAX_RUNTIME_SKILL_DISCOVERY_ANCESTOR_LAYERS", "true")
+	t.Setenv("BAYMAX_RUNTIME_SKILL_DISCOVERY_MAX_LAYER_DEPTH", "3")
+	t.Setenv("BAYMAX_RUNTIME_SKILL_DISCOVERY_GLOBAL_ROOT", filepath.ToSlash(t.TempDir()))
 	t.Setenv("BAYMAX_RUNTIME_SKILL_PREPROCESS_ENABLED", "true")
 	t.Setenv("BAYMAX_RUNTIME_SKILL_PREPROCESS_PHASE", RuntimeSkillPreprocessPhaseBeforeRunStream)
 	t.Setenv("BAYMAX_RUNTIME_SKILL_PREPROCESS_FAIL_MODE", RuntimeSkillPreprocessFailModeDegrade)
@@ -177,6 +193,15 @@ runtime:
 	if cfg.Runtime.Skill.Discovery.Roots[0] != filepath.Clean(envRootA) || cfg.Runtime.Skill.Discovery.Roots[1] != filepath.Clean(envRootB) {
 		t.Fatalf("runtime.skill.discovery.roots = %#v, want env values", cfg.Runtime.Skill.Discovery.Roots)
 	}
+	if !cfg.Runtime.Skill.Discovery.AncestorLayers {
+		t.Fatal("runtime.skill.discovery.ancestor_layers = false, want true from env")
+	}
+	if cfg.Runtime.Skill.Discovery.MaxLayerDepth != 3 {
+		t.Fatalf("runtime.skill.discovery.max_layer_depth = %d, want 3 from env", cfg.Runtime.Skill.Discovery.MaxLayerDepth)
+	}
+	if cfg.Runtime.Skill.Discovery.GlobalRoot == "" {
+		t.Fatal("runtime.skill.discovery.global_root = empty, want env value")
+	}
 	if !cfg.Runtime.Skill.Preprocess.Enabled {
 		t.Fatal("runtime.skill.preprocess.enabled = false, want true from env")
 	}
@@ -228,6 +253,19 @@ func TestRuntimeHooksToolMiddlewareSkillConfigValidationRejectsInvalidValues(t *
 	cfg.Runtime.Skill.Discovery.Roots = []string{"."}
 	if err := Validate(cfg); err == nil || !strings.Contains(err.Error(), "runtime.skill.discovery.roots") {
 		t.Fatalf("expected runtime.skill.discovery.roots validation error, got %v", err)
+	}
+
+	cfg = DefaultConfig()
+	cfg.Runtime.Skill.Discovery.MaxLayerDepth = MaxRuntimeSkillDiscoveryLayerDepth + 1
+	if err := Validate(cfg); err == nil || !strings.Contains(err.Error(), "runtime.skill.discovery.max_layer_depth") {
+		t.Fatalf("expected runtime.skill.discovery.max_layer_depth validation error, got %v", err)
+	}
+
+	cfg = DefaultConfig()
+	cfg.Runtime.Skill.Discovery.AncestorLayers = true
+	cfg.Runtime.Skill.Discovery.GlobalRoot = filepath.Join("relative", "agents")
+	if err := Validate(cfg); err == nil || !strings.Contains(err.Error(), "runtime.skill.discovery.global_root") {
+		t.Fatalf("expected runtime.skill.discovery.global_root validation error, got %v", err)
 	}
 
 	cfg = DefaultConfig()

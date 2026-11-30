@@ -125,16 +125,28 @@ func (l *Loader) Discover(ctx context.Context, root string) ([]types.SkillSpec, 
 		mode = runtimeconfig.RuntimeSkillDiscoveryModeAgentsMD
 	}
 	roots := l.resolveDiscoveryRoots(root, cfg.Roots)
-	specs, err := l.discoverByMode(ctx, mode, roots)
+	var specs []types.SkillSpec
+	var err error
+	if cfg.AncestorLayers {
+		roots, err = l.resolveLayeredDiscoveryRoots(roots, cfg.GlobalRoot, cfg.MaxLayerDepth)
+		if err != nil {
+			return nil, err
+		}
+		specs, err = l.discoverLayeredByMode(ctx, mode, roots)
+	} else {
+		specs, err = l.discoverByMode(ctx, mode, roots)
+	}
 	if err != nil {
 		return nil, err
 	}
 	l.emit(ctx, "", "skill.discovered", map[string]any{
-		"action":     "discover",
-		"status":     "success",
-		"count":      len(specs),
-		"mode":       mode,
-		"latency_ms": l.now().Sub(discoverStart).Milliseconds(),
+		"action":          "discover",
+		"status":          "success",
+		"count":           len(specs),
+		"mode":            mode,
+		"ancestor_layers": cfg.AncestorLayers,
+		"layer_count":     len(roots),
+		"latency_ms":      l.now().Sub(discoverStart).Milliseconds(),
 	})
 	return specs, nil
 }
@@ -178,6 +190,160 @@ func (l *Loader) resolveDiscoveryRoots(fallbackRoot string, configured []string)
 	}
 	sort.Strings(out)
 	return out
+}
+
+// resolveLayeredDiscoveryRoots expands configured roots into an ordered layer list:
+// global root (lowest precedence) -> ancestors from outermost to innermost -> root itself.
+func (l *Loader) resolveLayeredDiscoveryRoots(roots []string, globalRoot string, maxDepth int) ([]string, error) {
+	if maxDepth <= 0 {
+		maxDepth = runtimeconfig.DefaultRuntimeSkillDiscoveryMaxLayerDepth
+	}
+	out := make([]string, 0, len(roots)*(maxDepth+2))
+	seen := make(map[string]struct{}, len(roots)*(maxDepth+2))
+	add := func(dir string) {
+		trimmed := strings.TrimSpace(dir)
+		if trimmed == "" {
+			return
+		}
+		clean := filepath.Clean(trimmed)
+		key := strings.ToLower(clean)
+		if _, ok := seen[key]; ok {
+			return
+		}
+		seen[key] = struct{}{}
+		out = append(out, clean)
+	}
+	if strings.TrimSpace(globalRoot) != "" {
+		clean := filepath.Clean(strings.TrimSpace(globalRoot))
+		if err := validateLayeredGlobalRoot(clean); err != nil {
+			return nil, err
+		}
+		add(clean)
+	}
+	for _, root := range roots {
+		abs, err := filepath.Abs(root)
+		if err != nil {
+			return nil, fmt.Errorf("runtime.skill.discovery.roots resolve failed for %q: %w", root, err)
+		}
+		layers := make([]string, 0, maxDepth)
+		dir := filepath.Dir(abs)
+		for depth := 0; depth < maxDepth && dir != abs; depth++ {
+			layers = append(layers, dir)
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				break
+			}
+			dir = parent
+		}
+		for i := len(layers) - 1; i >= 0; i-- {
+			add(layers[i])
+		}
+		add(abs)
+	}
+	return out, nil
+}
+
+func validateLayeredGlobalRoot(root string) error {
+	if strings.ContainsRune(root, '\x00') {
+		return fmt.Errorf("runtime.skill.discovery.global_root contains invalid null character")
+	}
+	info, err := os.Stat(root)
+	if err != nil {
+		return fmt.Errorf("runtime.skill.discovery.global_root is not readable: %w", err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("runtime.skill.discovery.global_root must be a directory: %q", root)
+	}
+	return nil
+}
+
+// discoverLayeredByMode merges layers outer-to-inner; a more specific layer overrides
+// an earlier layer for the same skill name. Within one layer, first-wins is preserved.
+func (l *Loader) discoverLayeredByMode(ctx context.Context, mode string, roots []string) ([]types.SkillSpec, error) {
+	merged := make(map[string]types.SkillSpec, len(roots))
+	keys := make([]string, 0, len(roots))
+	for i, root := range roots {
+		specs, err := l.discoverSingleRootByMode(ctx, mode, root, i)
+		if err != nil {
+			return nil, err
+		}
+		for _, spec := range specs {
+			key := strings.ToLower(strings.TrimSpace(spec.Name))
+			if key == "" {
+				key = strings.ToLower(strings.TrimSpace(spec.Path))
+			}
+			if key == "" {
+				continue
+			}
+			if _, ok := merged[key]; !ok {
+				keys = append(keys, key)
+			}
+			merged[key] = spec
+		}
+	}
+	out := make([]types.SkillSpec, 0, len(keys))
+	for _, key := range keys {
+		out = append(out, merged[key])
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].Path < out[j].Path
+	})
+	return out, nil
+}
+
+func (l *Loader) discoverSingleRootByMode(ctx context.Context, mode, root string, index int) ([]types.SkillSpec, error) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case runtimeconfig.RuntimeSkillDiscoveryModeAgentsMD:
+		if err := validateDiscoveryRoot(root, index); err != nil {
+			return nil, err
+		}
+		return l.discoverFromAgentsRoot(ctx, root)
+	case runtimeconfig.RuntimeSkillDiscoveryModeFolder:
+		if err := validateDiscoveryRoot(root, index); err != nil {
+			return nil, err
+		}
+		return l.discoverFromFolderRoot(root)
+	case runtimeconfig.RuntimeSkillDiscoveryModeHybrid:
+		if err := validateDiscoveryRoot(root, index); err != nil {
+			return nil, err
+		}
+		agentsSpecs, err := l.discoverFromAgentsRoot(ctx, root)
+		if err != nil {
+			return nil, err
+		}
+		folderSpecs, err := l.discoverFromFolderRoot(root)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]types.SkillSpec, 0, len(agentsSpecs)+len(folderSpecs))
+		seen := make(map[string]struct{}, len(agentsSpecs)+len(folderSpecs))
+		for _, spec := range append(agentsSpecs, folderSpecs...) {
+			key := strings.ToLower(strings.TrimSpace(spec.Name))
+			if key == "" {
+				key = strings.ToLower(strings.TrimSpace(spec.Path))
+			}
+			if key == "" {
+				continue
+			}
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+			out = append(out, spec)
+		}
+		return out, nil
+	default:
+		return nil, fmt.Errorf(
+			"runtime.skill.discovery.mode must be one of [%s,%s,%s], got %q",
+			runtimeconfig.RuntimeSkillDiscoveryModeAgentsMD,
+			runtimeconfig.RuntimeSkillDiscoveryModeFolder,
+			runtimeconfig.RuntimeSkillDiscoveryModeHybrid,
+			mode,
+		)
+	}
 }
 
 func (l *Loader) discoverByMode(ctx context.Context, mode string, roots []string) ([]types.SkillSpec, error) {

@@ -1477,8 +1477,11 @@ func DefaultConfig() Config {
 			},
 			Skill: RuntimeSkillConfig{
 				Discovery: RuntimeSkillDiscoveryConfig{
-					Mode:  RuntimeSkillDiscoveryModeAgentsMD,
-					Roots: []string{},
+					Mode:           RuntimeSkillDiscoveryModeAgentsMD,
+					Roots:          []string{},
+					AncestorLayers: false,
+					MaxLayerDepth:  DefaultRuntimeSkillDiscoveryMaxLayerDepth,
+					GlobalRoot:     "",
 				},
 				Preprocess: RuntimeSkillPreprocessConfig{
 					Enabled:  false,
@@ -4613,6 +4616,9 @@ func applyDefaults(v *viper.Viper) {
 	v.SetDefault("runtime.tool_middleware.fail_mode", base.Runtime.ToolMiddleware.FailMode)
 	v.SetDefault("runtime.skill.discovery.mode", base.Runtime.Skill.Discovery.Mode)
 	v.SetDefault("runtime.skill.discovery.roots", base.Runtime.Skill.Discovery.Roots)
+	v.SetDefault("runtime.skill.discovery.ancestor_layers", base.Runtime.Skill.Discovery.AncestorLayers)
+	v.SetDefault("runtime.skill.discovery.max_layer_depth", base.Runtime.Skill.Discovery.MaxLayerDepth)
+	v.SetDefault("runtime.skill.discovery.global_root", base.Runtime.Skill.Discovery.GlobalRoot)
 	v.SetDefault("runtime.skill.preprocess.enabled", base.Runtime.Skill.Preprocess.Enabled)
 	v.SetDefault("runtime.skill.preprocess.phase", base.Runtime.Skill.Preprocess.Phase)
 	v.SetDefault("runtime.skill.preprocess.fail_mode", base.Runtime.Skill.Preprocess.FailMode)
@@ -5516,6 +5522,9 @@ func buildConfig(v *viper.Viper) (Config, error) {
 	cfg.Runtime.ToolMiddleware.FailMode = strings.ToLower(strings.TrimSpace(v.GetString("runtime.tool_middleware.fail_mode")))
 	cfg.Runtime.Skill.Discovery.Mode = strings.ToLower(strings.TrimSpace(v.GetString("runtime.skill.discovery.mode")))
 	cfg.Runtime.Skill.Discovery.Roots = normalizeRuntimeSkillDiscoveryRoots(v.GetStringSlice("runtime.skill.discovery.roots"))
+	cfg.Runtime.Skill.Discovery.AncestorLayers = v.GetBool("runtime.skill.discovery.ancestor_layers")
+	cfg.Runtime.Skill.Discovery.MaxLayerDepth = v.GetInt("runtime.skill.discovery.max_layer_depth")
+	cfg.Runtime.Skill.Discovery.GlobalRoot = strings.TrimSpace(v.GetString("runtime.skill.discovery.global_root"))
 	cfg.Runtime.Skill.Preprocess.Enabled = skillPreprocessEnabled
 	cfg.Runtime.Skill.Preprocess.Phase = strings.ToLower(strings.TrimSpace(v.GetString("runtime.skill.preprocess.phase")))
 	cfg.Runtime.Skill.Preprocess.FailMode = strings.ToLower(strings.TrimSpace(v.GetString("runtime.skill.preprocess.fail_mode")))

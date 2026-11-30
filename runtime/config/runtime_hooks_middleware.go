@@ -33,6 +33,11 @@ const (
 )
 
 const (
+	DefaultRuntimeSkillDiscoveryMaxLayerDepth = 8
+	MaxRuntimeSkillDiscoveryLayerDepth        = 32
+)
+
+const (
 	RuntimeSkillPreprocessPhaseBeforeRunStream = "before_run_stream"
 	RuntimeSkillPreprocessFailModeFailFast     = "fail_fast"
 	RuntimeSkillPreprocessFailModeDegrade      = "degrade"
@@ -73,8 +78,11 @@ type RuntimeSkillConfig struct {
 }
 
 type RuntimeSkillDiscoveryConfig struct {
-	Mode  string   `json:"mode"`
-	Roots []string `json:"roots"`
+	Mode           string   `json:"mode"`
+	Roots          []string `json:"roots"`
+	AncestorLayers bool     `json:"ancestor_layers"`
+	MaxLayerDepth  int      `json:"max_layer_depth"`
+	GlobalRoot     string   `json:"global_root"`
 }
 
 type RuntimeSkillPreprocessConfig struct {
@@ -127,6 +135,10 @@ func normalizeRuntimeSkillConfig(in RuntimeSkillConfig) RuntimeSkillConfig {
 		out.Discovery.Mode = strings.ToLower(strings.TrimSpace(base.Discovery.Mode))
 	}
 	out.Discovery.Roots = normalizeRuntimeSkillDiscoveryRoots(out.Discovery.Roots)
+	out.Discovery.GlobalRoot = strings.TrimSpace(out.Discovery.GlobalRoot)
+	if out.Discovery.MaxLayerDepth <= 0 {
+		out.Discovery.MaxLayerDepth = base.Discovery.MaxLayerDepth
+	}
 	out.Preprocess.Phase = strings.ToLower(strings.TrimSpace(out.Preprocess.Phase))
 	if out.Preprocess.Phase == "" {
 		out.Preprocess.Phase = strings.ToLower(strings.TrimSpace(base.Preprocess.Phase))
@@ -241,6 +253,21 @@ func ValidateRuntimeSkillDiscoveryConfig(cfg RuntimeSkillDiscoveryConfig) error 
 	for i := range normalized.Roots {
 		if err := validateRuntimeSkillDiscoveryRoot(normalized.Roots[i], i); err != nil {
 			return err
+		}
+	}
+	if normalized.MaxLayerDepth < 0 || normalized.MaxLayerDepth > MaxRuntimeSkillDiscoveryLayerDepth {
+		return fmt.Errorf(
+			"runtime.skill.discovery.max_layer_depth must be in [0,%d], got %d",
+			MaxRuntimeSkillDiscoveryLayerDepth,
+			cfg.MaxLayerDepth,
+		)
+	}
+	if normalized.AncestorLayers && normalized.GlobalRoot != "" {
+		if strings.ContainsRune(normalized.GlobalRoot, '\x00') {
+			return fmt.Errorf("runtime.skill.discovery.global_root contains invalid null character")
+		}
+		if !filepath.IsAbs(normalized.GlobalRoot) {
+			return fmt.Errorf("runtime.skill.discovery.global_root must be an absolute path, got %q", cfg.GlobalRoot)
 		}
 	}
 	return nil

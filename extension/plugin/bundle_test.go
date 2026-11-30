@@ -15,7 +15,7 @@ func validBundle() Bundle {
 		Compat:  ">=1.0.0 <2.0.0",
 		Digest:  "sha256:" + strings.Repeat("a", 64),
 		Source:  extension.SourceBundle,
-		Hooks:   []HookSpec{{Name: "audit", Command: []string{"audit"}}},
+		Hooks:   []HookSpec{{Name: "audit", Phase: HookPhaseBeforeActing, Command: []string{"audit"}}},
 		Tools:   []ToolSpec{{Name: "echo"}},
 		Skills:  []string{"skill-a"},
 		MCPServers: []MCPServerSpec{
@@ -167,9 +167,48 @@ func TestValidateBundleDuplicates(t *testing.T) {
 	}
 
 	b = validBundle()
-	b.Hooks = append(b.Hooks, HookSpec{Name: "audit", Command: []string{"audit"}})
+	b.Hooks = append(b.Hooks, HookSpec{Name: "audit", Phase: HookPhaseAfterActing, Command: []string{"audit"}})
 	if _, err := ValidateBundle(b); ErrorCode(err) != ReasonDuplicateContribution {
 		t.Fatalf("duplicate hook: code = %q", ErrorCode(err))
+	}
+}
+
+func TestValidateBundleHookPhase(t *testing.T) {
+	b := validBundle()
+	b.Hooks[0].Phase = ""
+	if _, err := ValidateBundle(b); ErrorCode(err) != ReasonMissingField || ErrorField(err) != "hooks[0].phase" {
+		t.Fatalf("missing phase: code = %q field = %q", ErrorCode(err), ErrorField(err))
+	}
+
+	b = validBundle()
+	b.Hooks[0].Phase = "pre_tool_use"
+	if _, err := ValidateBundle(b); ErrorCode(err) != ReasonInvalidField || ErrorField(err) != "hooks[0].phase" {
+		t.Fatalf("invalid phase: code = %q field = %q", ErrorCode(err), ErrorField(err))
+	}
+
+	b = validBundle()
+	b.Hooks[0].Phase = "  Before_Acting  "
+	out, err := ValidateBundle(b)
+	if err != nil {
+		t.Fatalf("ValidateBundle() error = %v", err)
+	}
+	if out.Hooks[0].Phase != HookPhaseBeforeActing {
+		t.Fatalf("phase normalization = %q, want %q", out.Hooks[0].Phase, HookPhaseBeforeActing)
+	}
+}
+
+func TestHookPhasesCanonicalMountPoints(t *testing.T) {
+	want := "before_reasoning,after_reasoning,before_acting,after_acting,before_reply,after_reply"
+	if got := strings.Join(HookPhases(), ","); got != want {
+		t.Fatalf("HookPhases() = %q, want %q", got, want)
+	}
+	for _, phase := range []string{HookPhaseBeforeActing, HookPhaseAfterActing, HookPhaseBeforeReply} {
+		if !ValidHookPhase(phase) {
+			t.Fatalf("minimum mount point %q must be valid", phase)
+		}
+	}
+	if ValidHookPhase("stop") || ValidHookPhase("") {
+		t.Fatal("unknown or empty phase must be rejected")
 	}
 }
 

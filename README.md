@@ -48,6 +48,7 @@ go run ./examples/01-chat-minimal
 
 OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap.md) 和 [归档索引](openspec/changes/archive/INDEX.md) 为准。能力边界和仍不支持的组合也见 [集成能力矩阵](docs/guides/integration.md)，不要从 package 名称或旧的 release snapshot 推断。
 
+- `lifecycle-hook-mount-points`（T；已归档 210，已归档并稳定）：插件包 hook 必须声明 canonical 生命周期挂点（`before_acting`/`after_acting`/`before_reply` 等 6 个 phase），挂点为声明式契约，执行与失败语义仍由宿主与既有 hooks contract 拥有。
 - `layered-agents-md-instruction-loading`（V；已归档 209，已归档并稳定）：opt-in 的「全局 → 父目录由外到内 → 当前目录」分层技能发现，同名技能以更具体的层为准，层数受 `max_layer_depth` 预算约束；默认关闭，既有行为不变。详见 [归档记录](openspec/changes/archive/209-layered-agents-md-instruction-loading/)。
 - `compaction-retained-reasoning-audit`（W；已归档 208，已归档并稳定）：核查上下文压缩的保留边界——压缩只重写模型消息正文，system/protected 原样保留；React Plan Notebook 属 runner 控制面、推理摘要只走事件流，均不在压缩输入中；交付证据文档与契约测试，不改变运行时行为。详见 [核查文档](docs/compaction-retained-reasoning-audit.md) 与 [归档记录](openspec/changes/archive/208-compaction-retained-reasoning-audit/)。
 - `bounded-proactive-trigger-loop`（Q；已归档 205，已归档并稳定）：新增 `orchestration/proactivedriver` 宿主侧单 worker 有界驱动，把 `wakeuprouting` 的 admission intent 经注入的 admission/executor 完成闭环；进程内幂等与窗口预算，planner 错误不认领、rejected 不执行、预算耗尽不消费 trigger，不建全局 dispatcher、队列或终态。详见 [归档记录](openspec/changes/archive/205-bounded-proactive-trigger-loop/) 与 [路线图](docs/development-roadmap.md)。

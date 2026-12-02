@@ -54,6 +54,7 @@ go run ./examples/01-chat-minimal
 - `layered-agents-md-instruction-loading`（V；已归档 209，已归档并稳定）：opt-in 的「全局 → 父目录由外到内 → 当前目录」分层技能发现，同名技能以更具体的层为准，层数受 `max_layer_depth` 预算约束；默认关闭，既有行为不变。详见 [归档记录](openspec/changes/archive/209-layered-agents-md-instruction-loading/)。
 - `compaction-retained-reasoning-audit`（W；已归档 208，已归档并稳定）：核查上下文压缩的保留边界——压缩只重写模型消息正文，system/protected 原样保留；React Plan Notebook 属 runner 控制面、推理摘要只走事件流，均不在压缩输入中；交付证据文档与契约测试，不改变运行时行为。详见 [核查文档](docs/compaction-retained-reasoning-audit.md) 与 [归档记录](openspec/changes/archive/208-compaction-retained-reasoning-audit/)。
 - `introduce-context-precompaction-budget-ladder`（归档 212，已归档并稳定）：opt-in 上下文压缩前置阶梯，先做单条工具结果预算与读时投影，只重写本次模型请求正文，默认关闭。详见 [归档记录](openspec/changes/archive/212-introduce-context-precompaction-budget-ladder/)。
+- `introduce-tool-surface-progressive-disclosure`（归档 213，已归档并稳定）：`tool_surface_projection.v1` 工具面投影，支持 deny/allow 预过滤与 schema 延迟披露，宿主负责应用。详见 [归档记录](openspec/changes/archive/213-introduce-tool-surface-progressive-disclosure/)。
 
 更早归档（189–207）不再在 README 逐条展开；能力、边界与验证证据统一见 [归档索引](openspec/changes/archive/INDEX.md) 与 [集成能力矩阵](docs/guides/integration.md)。当前 pin 的 upstream finding 与 contract evidence 见 [current-pin findings](docs/upstream/baymax-findings.md) 和 [contract evidence matrix](docs/baymax-contract-evidence.md)。
 

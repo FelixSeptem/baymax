@@ -498,6 +498,12 @@ mailbox unified coordination contract 已作为主线（sync/async/delayed/query
 
 ## Agent Mode Example Pack Mapping
 
+## Tool Surface Projection (`tool_surface_projection.v1`)
+
+- Contract and policy: `tool/surfaceprojection/projection.go`, `tool/surfaceprojection/README.md`
+- Contract tests: `tool/surfaceprojection/projection_test.go`（deny/allow、deferred overflow、determinism、admission、duplicate、version、bounds）
+- Offline example: `examples/tool-surface-projection/main.go`, `examples/tool-surface-projection/README.md`
+
 ## Tool Schema Projection Readiness (`tool_schema_projection_readiness.v1`)
 
 - Contract model and normalization: `tool/schemaaudit/readiness.go`, `tool/schemaaudit/readiness_test.go`

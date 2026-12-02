@@ -10,7 +10,10 @@ Baymax 处于 pre-`1.0.0` 阶段，不做 `1.0.0` / prod-ready 承诺。允许�
 
 ## 当前状态
 
+### 已归档
+
 - 已归档：
+  - `introduce-context-precompaction-budget-ladder`（归档 212；opt-in 上下文压缩前置阶梯：工具结果预算与读时投影）。
   - `model-visible-provenance-invariant`（X；归档 211；模型可见条目 provenance 运行时不变量）。
   - `lifecycle-hook-mount-points`（T；归档 210；插件包 hook canonical 生命周期挂点）。
   - `layered-agents-md-instruction-loading`（V；归档 209；opt-in 分层技能发现）。

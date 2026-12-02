@@ -433,6 +433,19 @@ func (a *Assembler) applyPressureCompactionAndSwapback(
 	coldStoreGovernanceAction := swapBackGovernanceAction
 	recoveryConsistencyMarker := swapBackRecoveryMarker
 
+	if cfg.PreCompaction.Enabled {
+		var preStats preCompactionStats
+		modelReq.Messages, preStats = applyPreCompactionShapers(
+			modelReq.Messages,
+			cfg.PreCompaction,
+			pressureConfig.Protection,
+		)
+		outcome.Stage.PreCompactionEnabled = preStats.Enabled
+		outcome.Stage.PreCompactionToolResultBudgeted = preStats.ToolResultBudgeted
+		outcome.Stage.PreCompactionReadTimeProjected = preStats.ReadTimeProjected
+		outcome.Stage.PreCompactionSavedRunes = preStats.SavedRunes
+	}
+
 	usageTokens := a.countContextTokens(ctx, req, modelReq, pressureConfig, state)
 	thresholdsPercent, thresholdsTokens := resolvePressureThresholds(pressureConfig, stage)
 	usagePercent := 0

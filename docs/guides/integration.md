@@ -144,6 +144,12 @@ crash-before-consumer-projection 的恢复是重新读取 source 已保留事实
 
 当前只支持 assembler enabled 时的 direct Run/Stream assembly、legal existing `handoff.v1` cuts 与 explicit correlated restore validation/material resolution；cross-process continuation、resolver-independent restore、mailbox/workflow/team recovery 和 dynamic-action continuation 均不支持。可运行的离线示例以 fake model/tool、synthetic opaque reference 和 current-authority resolver 展示 admitted assembly、capability widening rejection、revoked restore 与 legacy rollback；reference-only replay、shell/PowerShell dedicated gates、标准 quality-path 接线与验证记录已交付。可追踪范围、拒绝矩阵和回滚在归档 [proposal](../../openspec/changes/archive/165-establish-host-context-assembly-handoff-contract/proposal.md)，运行方式见 [host-context-assembly](../../examples/host-context-assembly/README.md)。
 
+## 上下文压缩前置阶梯（opt-in）
+
+当宿主希望在触发 truncate/semantic compaction 前先用更便宜的方式控制窗口时，可设置 `context_assembler.pre_compaction.enabled=true`。assembler 会先对超限 `role=tool` 消息做 reference-only 预算替换，再对更早的工具结果做读时投影；两次整形都只作用于本次模型请求的 `Messages`，不删除消息、不改写 system/protected、不写 journal/spill/handoff，也不引入新的终态或 Run/Stream 分支。
+
+占位内容包含 `digest` 与原始 rune 长度，不保留正文；宿主若需要恢复正文，应使用自己的工具结果存储。关闭该开关即可回滚到既有压缩路径。诊断计数见 `AssembleStage.pre_compaction_*`。
+
 ## 暂停后的恢复准入
 
 独立 `native_continuation.v1` durable profile 已实现 direct restore；旧 metadata-oriented `RunCheckpointStore` 不改变签名。以 `checkpoint.OpenFileStore` 建立本机单写 source，向每个 Engine 注入相同 `runner.WithNativeContinuation` 的 owner namespace、dependency profile/revision 与原始 binding。保留暂停结果的 `RunResult.NativeCheckpoint`，新 Engine 调用 `ResumeFromCheckpoint`；不要再次调用 public Run。存储缺失、损坏、过期、foreign、不可用或 interrupted attempt 均 fail closed，不降级。可运行离线入口见 [durable continuation](../../examples/durable-continuation-restore/README.md)。

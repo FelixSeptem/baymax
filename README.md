@@ -26,6 +26,7 @@ go run ./examples/01-chat-minimal
 - Context budget/projection、结构化 timeline/diagnostics、RuntimeRecorder 单写入口。
 - 模型可见面 provenance 不变量：resolver 实现 `ProvenanceResolver` 时，assembler 在注入前校验 reference/digest/length；provenance 记录不保留原文，也不构成授权或业务提交。
 - 压缩保留边界：bounded compaction 只重写模型消息正文，system/protected 原样保留；React Plan Notebook 与推理摘要不在压缩输入中，默认不保留推理。见 [核查文档](docs/compaction-retained-reasoning-audit.md)。
+- opt-in 上下文压缩前置阶梯（`context_assembler.pre_compaction.enabled`）：先做单条工具结果预算与读时投影，只重写本次模型请求正文，默认关闭。见 [集成指南](docs/guides/integration.md)。
 - contract/replay/gate 作为离线、bounded、可重复的证据。
 - opt-in 外部沙箱运行时 adapter（`e2b` / `open-sandbox` / `anthropic-sandbox-runtime`，以及 offline onboarding 用的 `local`），统一映射到既有四种 canonical backend；默认 `Disabled`，不改变 `observe` + `default_action=host` 姿态，也不声明本仓自带真实隔离执行器。见 [外部适配模板索引](docs/external-adapter-template-index.md) 与 [适配迁移映射](docs/adapter-migration-mapping.md)。
 - opt-in 原生执行事件 adapter：真实回调、独立宿主 references、保守 source capabilities 和有界观察失败反馈，见 [接入示例](examples/native-execution-events/README.md)。
@@ -52,6 +53,7 @@ go run ./examples/01-chat-minimal
 - `lifecycle-hook-mount-points`（T；已归档 210，已归档并稳定）：插件包 hook 必须声明 canonical 生命周期挂点（`before_acting`/`after_acting`/`before_reply` 等 6 个 phase），挂点为声明式契约，执行与失败语义仍由宿主与既有 hooks contract 拥有。
 - `layered-agents-md-instruction-loading`（V；已归档 209，已归档并稳定）：opt-in 的「全局 → 父目录由外到内 → 当前目录」分层技能发现，同名技能以更具体的层为准，层数受 `max_layer_depth` 预算约束；默认关闭，既有行为不变。详见 [归档记录](openspec/changes/archive/209-layered-agents-md-instruction-loading/)。
 - `compaction-retained-reasoning-audit`（W；已归档 208，已归档并稳定）：核查上下文压缩的保留边界——压缩只重写模型消息正文，system/protected 原样保留；React Plan Notebook 属 runner 控制面、推理摘要只走事件流，均不在压缩输入中；交付证据文档与契约测试，不改变运行时行为。详见 [核查文档](docs/compaction-retained-reasoning-audit.md) 与 [归档记录](openspec/changes/archive/208-compaction-retained-reasoning-audit/)。
+- `introduce-context-precompaction-budget-ladder`（归档 212，已归档并稳定）：opt-in 上下文压缩前置阶梯，先做单条工具结果预算与读时投影，只重写本次模型请求正文，默认关闭。详见 [归档记录](openspec/changes/archive/212-introduce-context-precompaction-budget-ladder/)。
 
 更早归档（189–207）不再在 README 逐条展开；能力、边界与验证证据统一见 [归档索引](openspec/changes/archive/INDEX.md) 与 [集成能力矩阵](docs/guides/integration.md)。当前 pin 的 upstream finding 与 contract evidence 见 [current-pin findings](docs/upstream/baymax-findings.md) 和 [contract evidence matrix](docs/baymax-contract-evidence.md)。
 

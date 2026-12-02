@@ -142,6 +142,7 @@ mailbox unified coordination contract 已作为主线（sync/async/delayed/query
 | Context Pressure| `core/runner/runner_test.go::TestRunAndStreamContextPressureSemanticsEquivalent` | `context/assembler/assembler_test.go::TestAssemblerContextPressureEmergencyRejectsLowPriorityStage2` |
 | Context Pressure Compaction Semantic| `context/assembler/assembler_test.go::TestAssemblerContextPressureSemanticCompactionUsesModelClient` | `context/assembler/assembler_test.go::TestAssemblerContextPressureSemanticCompactionQualityGateBestEffortFallback` |
 | Compaction Retention Evidence| `context/assembler/compaction_retention_audit_test.go::TestCompactionRetainsSystemAndProtectedMessages` | `context/assembler/compaction_retention_audit_test.go::TestSemanticCompactionSkipsSystemAndProtectedMessages` |
+| Context Pre-compaction Budget Ladder| `context/assembler/precompaction_test.go::TestPreCompactionBudgetsOversizedToolResult` | `context/assembler/precompaction_test.go::TestPreCompactionProjectsOlderToolResults` |
 | Action Gate H2| `core/runner/runner_test.go::TestActionGateAllowPathKeepsToolExecution` | `core/runner/runner_test.go::TestActionGateRunAndStreamTimeoutSemanticsEquivalent` |
 | Action Gate H4 Parameter Rules| `core/runner/runner_test.go::TestActionGateParameterRulePriorityOverKeyword` | `core/runner/runner_test.go::TestActionGateParameterRuleRunAndStreamTimeoutSemanticsEquivalent` |
 | Security Policy S2| `core/runner/runner_test.go::TestSecurityPolicyContractPermissionAllowAndDeny` | `core/runner/runner_test.go::TestSecurityPolicyContractRateLimitDeny` |

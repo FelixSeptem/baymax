@@ -793,14 +793,15 @@ type ClarificationConfig struct {
 }
 
 type ContextAssemblerConfig struct {
-	Enabled       bool                          `json:"enabled"`
-	JournalPath   string                        `json:"journal_path"`
-	PrefixVersion string                        `json:"prefix_version"`
-	Storage       ContextAssemblerStorageConfig `json:"storage"`
-	Cache         ContextAssemblerCacheConfig   `json:"cache"`
-	Guard         ContextAssemblerGuardConfig   `json:"guard"`
-	CA2           ContextAssemblerCA2Config     `json:"ca2"`
-	CA3           ContextAssemblerCA3Config     `json:"ca3"`
+	Enabled       bool                                `json:"enabled"`
+	JournalPath   string                              `json:"journal_path"`
+	PrefixVersion string                              `json:"prefix_version"`
+	Storage       ContextAssemblerStorageConfig       `json:"storage"`
+	Cache         ContextAssemblerCacheConfig         `json:"cache"`
+	Guard         ContextAssemblerGuardConfig         `json:"guard"`
+	PreCompaction ContextAssemblerPreCompactionConfig `json:"pre_compaction"`
+	CA2           ContextAssemblerCA2Config           `json:"ca2"`
+	CA3           ContextAssemblerCA3Config           `json:"ca3"`
 }
 
 type ContextAssemblerStorageConfig struct {
@@ -957,6 +958,13 @@ type ContextAssemblerCA3ProtectionConfig struct {
 type ContextAssemblerCA3SquashConfig struct {
 	Enabled         bool `json:"enabled"`
 	MaxContentRunes int  `json:"max_content_runes"`
+}
+
+type ContextAssemblerPreCompactionConfig struct {
+	Enabled               bool `json:"enabled"`
+	ToolResultMaxRunes    int  `json:"tool_result_max_runes"`
+	ToolResultHeadRunes   int  `json:"tool_result_head_runes"`
+	KeepRecentToolResults int  `json:"keep_recent_tool_results"`
 }
 
 type ContextAssemblerCA3PruneConfig struct {
@@ -1946,6 +1954,12 @@ func DefaultConfig() Config {
 			},
 			Guard: ContextAssemblerGuardConfig{
 				FailFast: true,
+			},
+			PreCompaction: ContextAssemblerPreCompactionConfig{
+				Enabled:               false,
+				ToolResultMaxRunes:    8000,
+				ToolResultHeadRunes:   800,
+				KeepRecentToolResults: 6,
 			},
 			CA2: ContextAssemblerCA2Config{
 				Enabled:     false,
@@ -3130,6 +3144,9 @@ func Validate(cfg Config) error {
 		if err := validateContextAssemblerCacheConfig(cfg.ContextAssembler.Cache); err != nil {
 			return err
 		}
+		if err := validateContextAssemblerPreCompactionConfig(cfg.ContextAssembler.PreCompaction); err != nil {
+			return err
+		}
 		if cfg.ContextAssembler.CA2.Enabled {
 			mode := strings.ToLower(strings.TrimSpace(cfg.ContextAssembler.CA2.RoutingMode))
 			switch mode {
@@ -3241,6 +3258,22 @@ func validateCA2AgenticFailurePolicy(v, field string) error {
 	default:
 		return fmt.Errorf("%s must be one of [%s]", field, ContextCA2AgenticFailurePolicyBestEffortRules)
 	}
+}
+
+func validateContextAssemblerPreCompactionConfig(cfg ContextAssemblerPreCompactionConfig) error {
+	if !cfg.Enabled {
+		return nil
+	}
+	if cfg.ToolResultMaxRunes <= 0 {
+		return errors.New("context_assembler.pre_compaction.tool_result_max_runes must be > 0")
+	}
+	if cfg.ToolResultHeadRunes < 0 || cfg.ToolResultHeadRunes >= cfg.ToolResultMaxRunes {
+		return errors.New("context_assembler.pre_compaction.tool_result_head_runes must be in [0,tool_result_max_runes)")
+	}
+	if cfg.KeepRecentToolResults < 0 {
+		return errors.New("context_assembler.pre_compaction.keep_recent_tool_results must be >= 0")
+	}
+	return nil
 }
 
 func validateContextAssemblerCacheConfig(cfg ContextAssemblerCacheConfig) error {
@@ -4867,6 +4900,10 @@ func applyDefaults(v *viper.Viper) {
 	v.SetDefault("clarification.timeout", base.Clarification.Timeout)
 	v.SetDefault("clarification.timeout_policy", base.Clarification.TimeoutPolicy)
 	v.SetDefault("context_assembler.enabled", base.ContextAssembler.Enabled)
+	v.SetDefault("context_assembler.pre_compaction.enabled", base.ContextAssembler.PreCompaction.Enabled)
+	v.SetDefault("context_assembler.pre_compaction.tool_result_max_runes", base.ContextAssembler.PreCompaction.ToolResultMaxRunes)
+	v.SetDefault("context_assembler.pre_compaction.tool_result_head_runes", base.ContextAssembler.PreCompaction.ToolResultHeadRunes)
+	v.SetDefault("context_assembler.pre_compaction.keep_recent_tool_results", base.ContextAssembler.PreCompaction.KeepRecentToolResults)
 	v.SetDefault("context_assembler.journal_path", base.ContextAssembler.JournalPath)
 	v.SetDefault("context_assembler.prefix_version", base.ContextAssembler.PrefixVersion)
 	v.SetDefault("context_assembler.storage.backend", base.ContextAssembler.Storage.Backend)
@@ -5871,6 +5908,10 @@ func buildConfig(v *viper.Viper) (Config, error) {
 	cfg.Clarification.Timeout = v.GetDuration("clarification.timeout")
 	cfg.Clarification.TimeoutPolicy = strings.ToLower(strings.TrimSpace(v.GetString("clarification.timeout_policy")))
 	cfg.ContextAssembler.Enabled = v.GetBool("context_assembler.enabled")
+	cfg.ContextAssembler.PreCompaction.Enabled = v.GetBool("context_assembler.pre_compaction.enabled")
+	cfg.ContextAssembler.PreCompaction.ToolResultMaxRunes = v.GetInt("context_assembler.pre_compaction.tool_result_max_runes")
+	cfg.ContextAssembler.PreCompaction.ToolResultHeadRunes = v.GetInt("context_assembler.pre_compaction.tool_result_head_runes")
+	cfg.ContextAssembler.PreCompaction.KeepRecentToolResults = v.GetInt("context_assembler.pre_compaction.keep_recent_tool_results")
 	cfg.ContextAssembler.JournalPath = strings.TrimSpace(v.GetString("context_assembler.journal_path"))
 	cfg.ContextAssembler.PrefixVersion = strings.TrimSpace(v.GetString("context_assembler.prefix_version"))
 	cfg.ContextAssembler.Storage.Backend = strings.ToLower(strings.TrimSpace(v.GetString("context_assembler.storage.backend")))

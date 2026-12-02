@@ -57,6 +57,7 @@
 - [Runtime 模块边界](runtime-module-boundaries.md)：允许/禁止的包依赖方向。
 - [主线契约测试索引](mainline-contract-test-index.md)：公开能力到 unit/integration/replay/gate 的证据映射。
 - [Diagnostics Replay](diagnostics-replay.md)：有界、脱敏、只读的离线证据回放。
+- [上下文压缩保留边界核查](compaction-retained-reasoning-audit.md)：压缩只重写消息正文；plan notebook 与推理摘要不在压缩输入中。
 - [MCP runtime profiles](mcp-runtime-profiles.md)：MCP transport/profile 的配置与诊断入口。
 - [多 agent 标识模型](multi-agent-identifier-model.md)：parent/child/member/task/attempt 的标识和关联规则。
 - [Action capability audit owner map](action-capability-audit-owner-map.md)：action capability 审计的 source ownership 边界。
@@ -70,7 +71,7 @@
 
 - [Memory owner](../memory/README.md)：memory SPI、filesystem WAL/snapshot、scope、fallback 和 lifecycle。
 - [Native event adapter](../host/eventadapter/README.md)：实时 callback projection、source journal 边界和 sink failure 语义。
-- [Context handoff](../context/handoff/README.md) 与 [host context projection](../context/hostprojection/README.md)：reference-only assembly/handoff 与 current-authority resolver 边界。
+- [Context handoff](../context/handoff/README.md) 与 [host context projection](../context/hostprojection/README.md)：reference-only assembly/handoff、current-authority resolver 边界，以及 resolver 实现 `ProvenanceResolver` 时的 reference/digest/length 运行时不变量。
 - [Integration verification](../integration/README.md)：跨模块 contract、replay、adapter 和 sandbox conformance 套件。
 
 ### 历史或规划材料

@@ -27,12 +27,13 @@ context      model/<provider>    orchestration/*
 - 诊断写入只有 `observability/event.RuntimeRecorder` 一个入口。
 - 配置优先级固定为 `env > file > default`；非法配置和非法热更新必须 fail-fast + 原子回滚。
 - QueryRuns/诊断字段采用 additive + nullable + default。
+- 模型可见条目的 provenance（reference/digest/length）只证明 identity 一致，不授予授权、恢复或业务提交能力；默认不保留原文。
 
 权威依赖矩阵见 [运行时模块边界](../runtime-module-boundaries.md)。
 
 ## 关键事实流
 
-宿主提交 Run 或 Stream 请求后，runner 先完成 admission 和配置/预算快照，再由 context 形成请求投影，`model/<provider>` 完成协议适配。模型响应可能触发本地工具或 MCP 调用，再回到 runner 继续循环。每个 source owner 产生自己的 lifecycle facts；`RuntimeRecorder` 只负责结构化诊断单写，不成为新的执行 owner。终态由 Run 与 Stream 共享同一决策语义。
+宿主提交 Run 或 Stream 请求后，runner 先完成 admission 和配置/预算快照，再由 context 形成请求投影（宿主 resolver 声明 provenance 能力时，在注入前校验每条模型可见 entry 的 reference/digest/length），`model/<provider>` 完成协议适配。bounded compaction 只重写消息正文，不拥有 plan notebook 或推理状态。模型响应可能触发本地工具或 MCP 调用，再回到 runner 继续循环。每个 source owner 产生自己的 lifecycle facts；`RuntimeRecorder` 只负责结构化诊断单写，不成为新的执行 owner。终态由 Run 与 Stream 共享同一决策语义。
 
 ## 读者应先确认的边界
 
@@ -42,6 +43,7 @@ context      model/<provider>    orchestration/*
 | 哪些事实可回放？ | source-native history contract、retention/cursor | callback EventID、host observation sequence |
 | 哪些事实是终态？ | source terminal evidence | observer status、RunResult 拼接或业务 ack |
 | 谁提交业务 effect？ | 宿主 authorization/effect/commit owner | Baymax 的 ack、digest、diagnostic 或 replay |
+| 模型看到的条目由谁保证来源？ | host projection descriptor + provenance records | package 名称、digest 本身或 resolver 返回顺序 |
 | 失败是否会自动降级？ | typed error 和 admission contract | retry、重新 Run parent 或 latest replay |
 
 ## 非目标

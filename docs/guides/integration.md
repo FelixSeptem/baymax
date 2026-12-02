@@ -23,6 +23,9 @@
 | native event observation | `host/eventadapter` | source owner + observer projection | callback 是实时投影，不是 durable history/cursor |
 | source history replay | `NativeEventHistoryReader` | source journal owner | 只读、bounded、cursor scoped；不调用 Run/Stream/retry/resume |
 | continuation restore | checkpoint/continuation owner | original execution owner | 恢复同一 logical run/graph；不重新 Run parent 或用 history replay 模拟 |
+| host context projection | `context/hostprojection` + assembler | context owner | resolver 提供 current material；实现 `ProvenanceResolver` 时强制 reference/digest/length provenance，记录不构成授权 |
+| skill discovery | `skill/loader` | skill loader owner | 分层发现默认关闭；发现只产出 metadata，正文在触发后读取 |
+| plugin bundle / hook | `extension/plugin` | extension owner | hook phase 仅声明挂点；锁文件不表达准入或业务提交 |
 
 ### 不能混淆的四个结果
 
@@ -168,6 +171,7 @@ native dynamic action resume 由原 Engine checkpoint owner 处理；Host 通用
 ### durable store 部署边界
 
 每个 source-owned history、checkpoint、child continuation 与 mailbox 能力都携带 `deployment_scope.v1` evidence。当前唯一支持的 profile 是 `same_host_single_writer_sequential_reopen`；FileStore 重开只证明有序交接后的持久化，不证明 multi-writer CAS、跨机器协调、分布式 cursor 推进或多实例 resume claim。foreign/stale writer、缺失 fence、不可用 owner 或不支持的请求都会在 publish、claim、restore 或 replay 之前被拒绝，且不得回退为全新的 Run、enqueue 或 latest cursor。
-# 宿主执行计划桥接
+
+## 宿主执行计划桥接（opt-in）
 
 对于 opt-in 的有界 host plan，先调用 `planbridge.Describe`，只持久化或审阅其 reference-only 的 `SourceFacts`，然后使用显式受信的 native binding 和 live `Admit` callback 调用 `Compile`。调用 `Compiled.Run` 或 `Stream`；在任何业务 commit 之前独立核验 source outcome。plan digest 只证明 descriptor/binding 一致，绝不证明业务授权。参见 `orchestration/planbridge` 与 `examples/host-execution-plan`；mailbox 需要 manifest 显式批准的 native binding，而 resumed 执行与 shared child queue 会被拒绝。

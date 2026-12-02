@@ -36,6 +36,10 @@ pwsh -File scripts/check-quality-gate.ps1
 go test ./...
 go test -race ./...
 golangci-lint run --config .golangci.yml
+openspec validate --all
+bash scripts/check-docs-consistency.sh
+bash scripts/check-openspec-documentation-impact.sh
+bash scripts/check-openspec-example-impact-declaration.sh
 ```
 
 ## Pull Request 流程（必填）
@@ -95,7 +99,7 @@ DX D1 补充 `diagnostics-replay-gate`（replay 契约回归），建议同样�
 
 以下为非提案类文档治理任务，不进入 OpenSpec 提案流程；完成后随常规 PR 提交即可。
 
-- [ ] AGENTS.md 按「目录页」收缩：主文件只保留硬约束与入口链接，操作细节（构建缓存路径、归档脚本用法等）下沉到 `docs/` 对应页面并以链接引用；只写不变量，不微管实现。来源：前沿 harness 拆解系列调研结论，见 [开发路线图](docs/development-roadmap.md) T–X 来源说明段。
+- [ ] AGENTS.md 按「目录页」收缩：主文件只保留硬约束与入口链接，操作细节（构建缓存路径、归档脚本用法等）下沉到 `docs/` 对应页面并以链接引用；只写不变量，不微管实现。来源：前沿 harness 拆解系列调研结论；历史归档见 [归档索引](openspec/changes/archive/INDEX.md)。
 
 ## 治理口径说明
 

@@ -18,8 +18,12 @@
 | Memory 契约 | `memory/README.md`, `memory/*` | `docs/components/README.md`, `docs/guides/integration.md` | memory owners | `go test ./memory`; memory contract gates |
 | 编排 | `orchestration/*`, `a2a/*` | `docs/components/orchestration.md` | orchestration owners | `go test ./orchestration/... ./a2a/...` |
 | 原生事件观测 | `host/eventadapter/README.md`, `host/eventadapter/*` | `docs/components/README.md`, `docs/guides/integration.md` | host/event owners | native execution event gate |
-| 上下文交接/投影 | `context/handoff/README.md`, `context/hostprojection/README.md` | `docs/components/README.md`, `docs/guides/integration.md` | context/runner owners | host-context assembly gate |
+| 上下文交接/投影 | `context/handoff/README.md`, `context/hostprojection/README.md` | `docs/components/README.md`, `docs/guides/integration.md` | context/runner owners | host-context assembly gate; `go test ./context/hostprojection/...` |
 | resolver-material-bounded-admission | `context/hostprojection/README.md` | `docs/owner-evidence-index.md` | `context/hostprojection` | `scripts/check-host-context-assembly-handoff-contract.ps1` |
+| 模型可见 provenance 不变量 | `context/hostprojection/provenance.go`, `context/hostprojection/README.md` | `docs/guides/integration.md`, `docs/components/context.md` | `context/hostprojection` | `go test ./context/hostprojection/... ./context/assembler/...` |
+| 上下文压缩保留边界 | `docs/compaction-retained-reasoning-audit.md`, `context/assembler/*` | `docs/components/context.md` | context maintainers | `go test ./context/assembler/...` |
+| 技能发现与注入 | `skill/loader/README.md`, `skill/loader/*` | `docs/components/skills.md` | skill loader maintainers | `go test ./skill/loader/...` |
+| 扩展与插件包 | `extension/plugin/*`, `examples/plugin-bundle/README.md` | `docs/components/extensions.md` | extension maintainers | `go test ./extension/plugin/...`; `go run ./examples/plugin-bundle` |
 | provider-neutral-model-surface-evidence | `model/README.md` | `docs/owner-evidence-index.md` | `model/conformance` | `scripts/check-provider-request-projection-contract.ps1` |
 | source-adapter-lifecycle | `docs/guides/source-adapter-lifecycle.md` | `docs/owner-evidence-index.md` | `host/sourceadapter` | `scripts/check-source-adapter-lifecycle-contract.ps1` |
 | Owner 证据索引 | `docs/owner-evidence-index.md`, `docs/owner-evidence-index.v1.json` | `docs/mainline-contract-test-index.md` | `tool/contributioncheck` | `scripts/check-owner-evidence-index-contract.ps1` |

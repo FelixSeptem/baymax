@@ -30,6 +30,8 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
 
 当前增量为 resolver material admission：每项非空、有效 UTF-8 的 role/content 分别最多 64 bytes/64 KiB，单次 role+content 合计最多 256 KiB；越界或非法 UTF-8 整组返回 `host_context.limit_exceeded`，不得截断或部分注入。`model/conformance` 的可选 model-surface summary 只承载显式安全且 revision 有效 UTF-8 的 revision/digest/length facts，不跨入 `context/*`，也不新增配置、诊断 writer 或恢复 owner。
 
+resolver 实现 `hostprojection.ProvenanceResolver` 时，assembler 与 correlated restore 在注入前强制每条模型可见 entry 具备 `reference/digest/length` provenance；缺失、结构非法或漂移分别以 `host_context.provenance_missing` / `host_context.provenance_malformed` / `host_context.provenance_mismatch` fail-closed，且不返回部分 material。provenance 记录不保留原文，只证明 identity 一致，不授予授权或业务提交；未实现该接口的 resolver 保持既有 `Resolve` 语义。
+
 ## 模块职责
 
 - `runtime/config`
@@ -115,6 +117,7 @@ callback 必须在 source 锁外运行，返回后 source 锁内重检 generatio
   - 组合层只做 bundle 清单校验、命名空间与锁文件：公开工具名为 `plugin:<bundle>:<tool>`，传给 `extension` 的描述符 identity 为 `<bundle>-<item>`
   - `plugin.lock.v1` 按 name 稳定排序、临时文件 + rename 原子替换、digest 不一致 fail-closed；锁文件只表达安装/启用，不表达准入或业务提交
   - `extension/plugin/hookproc` 只做 argv-only 子进程传输与有界 I/O，超时/panic/执行失败复用 `extension.Execute` 分类；不解析 shell、不加载 Go plugin/WASM、不提供 marketplace 或签名信任链
+  - 每个 hook 必须声明 canonical lifecycle phase（`before_reasoning`/`after_reasoning`/`before_acting`/`after_acting`/`before_reply`/`after_reply`），挂点仅用于宿主接线；本层不调度、不执行 hook
   - 不注册工具、不执行 hook、不写诊断；工具注册与 runtime 接线仍由宿主完成
 - `adapter/scaffold`
   - 外部 adapter 脚手架生成与模板收口

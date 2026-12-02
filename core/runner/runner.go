@@ -1357,7 +1357,7 @@ func (e *Engine) streamLegacy(ctx context.Context, req types.RunRequest, h types
 			normalizedEvent.TextDelta = filteredOutput
 		}
 		if normalizedEvent.ToolCall != nil {
-			toolSecurityDecision, toolSecurityTerminal, toolSecurityErr := e.enforceToolSecurityForCalls(
+			toolSecurityDecision, _, toolSecurityTerminal, toolSecurityErr := e.enforceToolSecurityForCalls(
 				stepCtx,
 				h,
 				runID,
@@ -2538,7 +2538,7 @@ func (e *Engine) dispatchReactToolCalls(
 	sandboxAggregate *sandboxRunDiagnosticsAccumulator,
 	options reactToolDispatchOptions,
 ) (reactToolDispatchResult, *types.ClassifiedError, error) {
-	toolSecurityDecision, toolSecurityTerminal, toolSecurityErr := e.enforceToolSecurityForCalls(
+	toolSecurityDecision, recoverableOutcomes, toolSecurityTerminal, toolSecurityErr := e.enforceToolSecurityForCalls(
 		ctx,
 		h,
 		runID,
@@ -2551,6 +2551,45 @@ func (e *Engine) dispatchReactToolCalls(
 	}
 	if toolSecurityTerminal != nil {
 		return reactToolDispatchResult{}, toolSecurityTerminal, toolSecurityErr
+	}
+	originalFanout := len(toolCalls)
+	if len(recoverableOutcomes) > 0 {
+		deniedCalls := make(map[string]struct{}, len(recoverableOutcomes))
+		for _, outcome := range recoverableOutcomes {
+			deniedCalls[outcome.CallID] = struct{}{}
+		}
+		allowed := make([]types.ToolCall, 0, len(toolCalls))
+		for _, call := range toolCalls {
+			if _, denied := deniedCalls[call.CallID]; !denied {
+				allowed = append(allowed, call)
+			}
+		}
+		toolCalls = allowed
+		if len(toolCalls) == 0 {
+			for _, outcome := range recoverableOutcomes {
+				if mergedCalls != nil {
+					*mergedCalls = append(*mergedCalls, types.ToolCallSummary{CallID: outcome.CallID, Name: outcome.Name, Error: outcome.Result.Error})
+				}
+				if warnings != nil && outcome.Result.Error != nil {
+					*warnings = append(*warnings, outcome.Result.Error.Message)
+				}
+			}
+			e.emit(ctx, h, types.Event{
+				Version:   "v1",
+				Type:      "tool.dispatch.completed",
+				RunID:     runID,
+				Iteration: iteration,
+				Time:      e.now(),
+				Payload: map[string]any{
+					"fanout":              originalFanout,
+					"completed":           len(recoverableOutcomes),
+					"failed":              len(recoverableOutcomes),
+					"recoverable_denials": len(recoverableOutcomes),
+				},
+			})
+			e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusSkipped, securityReasonRecoverablePolicyDeny)
+			return reactToolDispatchResult{Outcomes: recoverableOutcomes, Dispatched: true}, nil, nil
+		}
 	}
 
 	gateTerm, gateRunErr := e.enforceActionGateForToolCalls(
@@ -2610,7 +2649,7 @@ func (e *Engine) dispatchReactToolCalls(
 		Iteration: iteration,
 		Time:      e.now(),
 		Payload: map[string]any{
-			"fanout":       len(toolCalls),
+			"fanout":       originalFanout,
 			"max_calls":    dispatchCfg.MaxCalls,
 			"workers":      dispatchCfg.Concurrency,
 			"queue_size":   dispatchCfg.QueueSize,
@@ -2670,6 +2709,17 @@ func (e *Engine) dispatchReactToolCalls(
 	if sandboxAggregate != nil {
 		sandboxAggregate.observeOutcomes(outcomes)
 	}
+	if len(recoverableOutcomes) > 0 {
+		for _, outcome := range recoverableOutcomes {
+			outcomes = append(outcomes, outcome)
+			if mergedCalls != nil {
+				*mergedCalls = append(*mergedCalls, types.ToolCallSummary{CallID: outcome.CallID, Name: outcome.Name, Error: outcome.Result.Error})
+			}
+			if warnings != nil && outcome.Result.Error != nil {
+				*warnings = append(*warnings, outcome.Result.Error.Message)
+			}
+		}
+	}
 	if dispatchErr != nil {
 		primaryErr := primaryToolOutcomeError(outcomes)
 		reason := "dispatch_error"
@@ -2712,10 +2762,11 @@ func (e *Engine) dispatchReactToolCalls(
 		Iteration: iteration,
 		Time:      e.now(),
 		Payload: map[string]any{
-			"fanout":       len(toolCalls),
-			"completed":    len(outcomes),
-			"failed":       failed,
-			"backpressure": dispatchCfg.Backpressure,
+			"fanout":              originalFanout,
+			"completed":           len(outcomes),
+			"failed":              failed,
+			"backpressure":        dispatchCfg.Backpressure,
+			"recoverable_denials": len(recoverableOutcomes),
 		},
 	})
 	e.emitTimeline(

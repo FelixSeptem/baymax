@@ -18,13 +18,14 @@ const (
 	securityPolicyKindIOFilter   = "io_filter"
 	securityPolicyKindSandbox    = "sandbox"
 
-	securityReasonPermissionDenied  = "security.permission_denied"
-	securityReasonRateLimitDenied   = "security.rate_limit_exceeded"
-	securityReasonIOFilterMatch     = "security.io_filter_match"
-	securityReasonIOFilterDenied    = "security.io_filter_denied"
-	securityReasonIOFilterError     = "security.io_filter_error"
-	securityReasonIOFilterMissing   = "security.io_filter_missing"
-	securityReasonSandboxPolicyDeny = "sandbox.policy_deny"
+	securityReasonPermissionDenied      = "security.permission_denied"
+	securityReasonRateLimitDenied       = "security.rate_limit_exceeded"
+	securityReasonRecoverablePolicyDeny = "security.policy_denied_recoverable"
+	securityReasonIOFilterMatch         = "security.io_filter_match"
+	securityReasonIOFilterDenied        = "security.io_filter_denied"
+	securityReasonIOFilterError         = "security.io_filter_error"
+	securityReasonIOFilterMissing       = "security.io_filter_missing"
+	securityReasonSandboxPolicyDeny     = "sandbox.policy_deny"
 
 	securityAlertDispatchDisabled     = "disabled"
 	securityAlertDispatchNotTriggered = "not_triggered"
@@ -184,12 +185,13 @@ func (e *Engine) enforceToolSecurityForCalls(
 	iteration int,
 	seq *int64,
 	calls []types.ToolCall,
-) (*securityDecision, *types.ClassifiedError, error) {
+) (*securityDecision, []types.ToolCallOutcome, *types.ClassifiedError, error) {
 	cfg := e.securityToolGovernanceConfig()
 	sandboxCfg := e.securitySandboxConfig()
 	if len(calls) == 0 {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
+	recoverable := make([]types.ToolCallOutcome, 0)
 	for _, call := range calls {
 		namespaceTool, ok := namespaceToolKey(call.Name)
 		if !ok {
@@ -207,7 +209,17 @@ func (e *Engine) enforceToolSecurityForCalls(
 				})
 				e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusFailed, decision.ReasonCode)
 				msg := fmt.Sprintf("tool call denied by sandbox policy: %s", namespaceTool)
-				return &decision, e.securityDeniedError(msg, decision, map[string]any{
+				if cfg.RecoverableDenial.Enabled {
+					recoverable = append(recoverable, e.recoverableDenialOutcome(call, decision, msg, map[string]any{
+						"sandbox_mode":     sandboxMode,
+						"sandbox_action":   action,
+						"sandbox_profile":  runtimeconfig.ResolveSandboxProfile(sandboxCfg, namespaceTool),
+						"sandbox_fallback": runtimeconfig.ResolveSandboxFallbackAction(sandboxCfg, namespaceTool),
+					}))
+					e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusSkipped, securityReasonRecoverablePolicyDeny)
+					continue
+				}
+				return &decision, recoverable, e.securityDeniedError(msg, decision, map[string]any{
 					"call_id":          strings.TrimSpace(call.CallID),
 					"tool":             strings.TrimSpace(call.Name),
 					"sandbox_mode":     sandboxMode,
@@ -230,7 +242,12 @@ func (e *Engine) enforceToolSecurityForCalls(
 			})
 			e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusFailed, decision.ReasonCode)
 			msg := fmt.Sprintf("tool call denied by permission policy: %s", namespaceTool)
-			return &decision, e.securityDeniedError(msg, decision, map[string]any{
+			if cfg.RecoverableDenial.Enabled {
+				recoverable = append(recoverable, e.recoverableDenialOutcome(call, decision, msg, nil))
+				e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusSkipped, securityReasonRecoverablePolicyDeny)
+				continue
+			}
+			return &decision, recoverable, e.securityDeniedError(msg, decision, map[string]any{
 				"call_id": strings.TrimSpace(call.CallID),
 				"tool":    strings.TrimSpace(call.Name),
 			}), errors.New(msg)
@@ -259,7 +276,18 @@ func (e *Engine) enforceToolSecurityForCalls(
 		})
 		e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusFailed, decision.ReasonCode)
 		msg := fmt.Sprintf("tool call denied by rate limit policy: %s", namespaceTool)
-		return &decision, e.securityDeniedError(msg, decision, map[string]any{
+		if cfg.RecoverableDenial.Enabled {
+			recoverable = append(recoverable, e.recoverableDenialOutcome(call, decision, msg, map[string]any{
+				"rate_limit":      limit,
+				"rate_count":      count,
+				"rate_window_ms":  cfg.RateLimit.Window.Milliseconds(),
+				"rate_scope":      cfg.RateLimit.Scope,
+				"rate_exceed_act": cfg.RateLimit.ExceedAction,
+			}))
+			e.emitTimeline(ctx, h, runID, iteration, seq, types.ActionPhaseTool, types.ActionStatusSkipped, securityReasonRecoverablePolicyDeny)
+			continue
+		}
+		return &decision, recoverable, e.securityDeniedError(msg, decision, map[string]any{
 			"call_id":         strings.TrimSpace(call.CallID),
 			"tool":            strings.TrimSpace(call.Name),
 			"rate_limit":      limit,
@@ -269,7 +297,37 @@ func (e *Engine) enforceToolSecurityForCalls(
 			"rate_exceed_act": cfg.RateLimit.ExceedAction,
 		}), errors.New(msg)
 	}
-	return nil, nil, nil
+	return nil, recoverable, nil, nil
+}
+
+func (e *Engine) recoverableDenialOutcome(call types.ToolCall, decision securityDecision, message string, extra map[string]any) types.ToolCallOutcome {
+	details := map[string]any{
+		"recoverable_policy_denial": true,
+		"policy_kind":               decision.PolicyKind,
+		"namespace_tool":            decision.NamespaceTool,
+		"decision":                  decision.Decision,
+		"reason_code":               decision.ReasonCode,
+		"call_id":                   strings.TrimSpace(call.CallID),
+		"tool":                      strings.TrimSpace(call.Name),
+	}
+	for key, value := range extra {
+		if _, exists := details[key]; !exists {
+			details[key] = value
+		}
+	}
+	return types.ToolCallOutcome{
+		CallID: call.CallID,
+		Name:   call.Name,
+		Result: types.ToolResult{
+			Content: message + "; revise the request or choose an allowed tool",
+			Error: &types.ClassifiedError{
+				Class:     types.ErrSecurity,
+				Message:   message,
+				Retryable: true,
+				Details:   details,
+			},
+		},
+	}
 }
 
 func (e *Engine) applyInputFilters(ctx context.Context, runID string, iteration int, req types.ModelRequest) (types.ModelRequest, *securityDecision, *types.ClassifiedError, error) {

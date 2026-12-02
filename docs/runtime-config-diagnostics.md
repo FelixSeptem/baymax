@@ -1710,6 +1710,8 @@ security:
       by_tool_limit:
         local+search: 30
       exceed_action: deny
+    recoverable_denial:
+      enabled: false # opt-in；策略拒绝作为工具结果返回模型
   model_io_filtering:
     enabled: true
     require_registered_filter: false
@@ -1726,6 +1728,7 @@ security:
 1. `namespace+tool` 选择器格式非法（例如 `local.echo`）会在启动与热更新阶段 fail-fast。
 2. `mode/scope/block_action` 非法枚举值会 fail-fast。
 3. 热更新遵循原子切换：有效配置立即生效；无效更新回滚到上一有效快照。
+4. `security.tool_governance.recoverable_denial.enabled=true` 时，sandbox/permission/rate-limit 的策略拒绝不再终止 run，而是生成 `ErrSecurity`、`Retryable=true` 的工具结果供模型修正；被拒工具仍不执行，授权判定不变。默认 `false`，保持既有终态。
 
 新增 run 诊断字段（增量兼容）：
 
@@ -1734,6 +1737,8 @@ security:
 - `filter_stage`: `input|output`
 - `decision`: `allow|match|deny`
 - `reason_code`: 归一化原因码（如 `security.permission_denied`、`security.rate_limit_exceeded`、`security.io_filter_match`、`security.io_filter_denied`）
+- `security.policy_denied_recoverable`: 可恢复模式下 timeline 的跳过原因；拒绝本身仍记录为 `decision=deny`
+- `tool.dispatch.completed.recoverable_denials`: 本轮被转为工具结果的策略拒绝数量（additive）
 
 独立安全门禁（required-check 候选）：
 

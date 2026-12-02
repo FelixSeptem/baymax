@@ -1084,10 +1084,15 @@ type SecurityRedactionConfig struct {
 }
 
 type SecurityToolGovernanceConfig struct {
-	Enabled    bool                     `json:"enabled"`
-	Mode       string                   `json:"mode"`
-	Permission SecurityPermissionConfig `json:"permission"`
-	RateLimit  SecurityRateLimitConfig  `json:"rate_limit"`
+	Enabled           bool                                    `json:"enabled"`
+	Mode              string                                  `json:"mode"`
+	Permission        SecurityPermissionConfig                `json:"permission"`
+	RateLimit         SecurityRateLimitConfig                 `json:"rate_limit"`
+	RecoverableDenial SecurityToolGovernanceRecoverableConfig `json:"recoverable_denial"`
+}
+
+type SecurityToolGovernanceRecoverableConfig struct {
+	Enabled bool `json:"enabled"`
 }
 
 type SecurityPermissionConfig struct {
@@ -5008,6 +5013,7 @@ func applyDefaults(v *viper.Viper) {
 	v.SetDefault("security.redaction.strategy", base.Security.Redaction.Strategy)
 	v.SetDefault("security.redaction.keywords", base.Security.Redaction.Keywords)
 	v.SetDefault("security.tool_governance.enabled", base.Security.ToolGovernance.Enabled)
+	v.SetDefault("security.tool_governance.recoverable_denial.enabled", base.Security.ToolGovernance.RecoverableDenial.Enabled)
 	v.SetDefault("security.tool_governance.mode", base.Security.ToolGovernance.Mode)
 	v.SetDefault("security.tool_governance.permission.default", base.Security.ToolGovernance.Permission.Default)
 	v.SetDefault("security.tool_governance.permission.deny_action", base.Security.ToolGovernance.Permission.DenyAction)
@@ -6010,6 +6016,7 @@ func buildConfig(v *viper.Viper) (Config, error) {
 	cfg.Security.Redaction.Strategy = strings.ToLower(strings.TrimSpace(v.GetString("security.redaction.strategy")))
 	cfg.Security.Redaction.Keywords = normalizeKeywords(v.GetStringSlice("security.redaction.keywords"))
 	cfg.Security.ToolGovernance.Enabled = v.GetBool("security.tool_governance.enabled")
+	cfg.Security.ToolGovernance.RecoverableDenial.Enabled = v.GetBool("security.tool_governance.recoverable_denial.enabled")
 	cfg.Security.ToolGovernance.Mode = strings.ToLower(strings.TrimSpace(v.GetString("security.tool_governance.mode")))
 	cfg.Security.ToolGovernance.Permission.Default = strings.ToLower(strings.TrimSpace(v.GetString("security.tool_governance.permission.default")))
 	cfg.Security.ToolGovernance.Permission.DenyAction = strings.ToLower(strings.TrimSpace(v.GetString("security.tool_governance.permission.deny_action")))

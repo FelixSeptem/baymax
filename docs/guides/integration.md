@@ -150,6 +150,12 @@ crash-before-consumer-projection 的恢复是重新读取 source 已保留事实
 
 占位内容包含 `digest` 与原始 rune 长度，不保留正文；宿主若需要恢复正文，应使用自己的工具结果存储。关闭该开关即可回滚到既有压缩路径。诊断计数见 `AssembleStage.pre_compaction_*`。
 
+## 策略拒绝的可恢复路由（opt-in）
+
+设置 `security.tool_governance.recoverable_denial.enabled=true` 后，sandbox/permission/rate-limit 的策略性拒绝会作为一次 `ErrSecurity` 工具结果返回模型，run 继续到下一轮，让模型改换方案或停止请求。工具仍不会执行，拒绝仍记录为 `decision=deny`。
+
+该模式默认关闭；关闭即回到既有 `ErrSecurity` 终止语义。请同时设置合理的 `MaxIterations` 与 `ToolCallLimit`，避免模型在拒绝后反复尝试。`tool.dispatch.completed.recoverable_denials` 与 timeline 的 `security.policy_denied_recoverable` 可用于观测。
+
 ## 暂停后的恢复准入
 
 独立 `native_continuation.v1` durable profile 已实现 direct restore；旧 metadata-oriented `RunCheckpointStore` 不改变签名。以 `checkpoint.OpenFileStore` 建立本机单写 source，向每个 Engine 注入相同 `runner.WithNativeContinuation` 的 owner namespace、dependency profile/revision 与原始 binding。保留暂停结果的 `RunResult.NativeCheckpoint`，新 Engine 调用 `ResumeFromCheckpoint`；不要再次调用 public Run。存储缺失、损坏、过期、foreign、不可用或 interrupted attempt 均 fail closed，不降级。可运行离线入口见 [durable continuation](../../examples/durable-continuation-restore/README.md)。

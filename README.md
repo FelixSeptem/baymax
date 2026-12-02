@@ -56,6 +56,7 @@ go run ./examples/01-chat-minimal
 - `introduce-context-precompaction-budget-ladder`（归档 212，已归档并稳定）：opt-in 上下文压缩前置阶梯，先做单条工具结果预算与读时投影，只重写本次模型请求正文，默认关闭。详见 [归档记录](openspec/changes/archive/212-introduce-context-precompaction-budget-ladder/)。
 - `introduce-tool-surface-progressive-disclosure`（归档 213，已归档并稳定）：`tool_surface_projection.v1` 工具面投影，支持 deny/allow 预过滤与 schema 延迟披露，宿主负责应用。详见 [归档记录](openspec/changes/archive/213-introduce-tool-surface-progressive-disclosure/)。
 - `introduce-recoverable-policy-denial-routing`（归档 214，已归档并稳定）：opt-in 可恢复策略拒绝，把 sandbox/permission/rate-limit 拒绝作为工具结果返回模型，工具不执行。详见 [归档记录](openspec/changes/archive/214-introduce-recoverable-policy-denial-routing/)。
+- `introduce-extension-initialization-order-contract`（归档 215，已归档并稳定）：`extension_init_order.v1` 启动顺序校验，确保信任先于扩展激活、扩展先于工具暴露。详见 [归档记录](openspec/changes/archive/215-introduce-extension-initialization-order-contract/)。
 
 更早归档（189–207）不再在 README 逐条展开；能力、边界与验证证据统一见 [归档索引](openspec/changes/archive/INDEX.md) 与 [集成能力矩阵](docs/guides/integration.md)。当前 pin 的 upstream finding 与 contract evidence 见 [current-pin findings](docs/upstream/baymax-findings.md) 和 [contract evidence matrix](docs/baymax-contract-evidence.md)。
 

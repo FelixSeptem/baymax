@@ -499,6 +499,12 @@ mailbox unified coordination contract 已作为主线（sync/async/delayed/query
 
 ## Agent Mode Example Pack Mapping
 
+## Extension Initialization Order (`extension_init_order.v1`)
+
+- Contract: `extension/initorder/initorder.go`, `extension/initorder/README.md`
+- Contract tests: `extension/initorder/initorder_test.go`（canonical order、extension-before-trust、tools-before-activation、missing、duplicate、unknown、version、digest）
+- Architecture audit: `docs/architecture/extension-initialization-order.md`
+
 ## Tool Surface Projection (`tool_surface_projection.v1`)
 
 - Contract and policy: `tool/surfaceprojection/projection.go`, `tool/surfaceprojection/README.md`

@@ -29,6 +29,10 @@ discover → validate → initialize → run → close。初始化失败不污�
 - `extension/plugin/hookproc` 用显式 argv 启动子进程，单行 JSON 请求/响应，限制超时与输出字节；失败分类复用 `extension.Execute`，不经过 shell，不在包内重试。
 - 明确不做：Go plugin/WASM 动态加载、marketplace/registry、签名信任链、全局插件注册表。
 
+## 初始化顺序契约
+
+`extension/initorder` 提供 `extension_init_order.v1`：宿主在 bootstrap 阶段声明并校验 `config_validated → trust_established → extensions_activated → tools_exposed`。校验器拒绝扩展早于信任、工具早于扩展、乱序/重复/缺失/未知阶段。它不执行扩展、不写 recorder、不替代授权。详见 [扩展初始化顺序](../architecture/extension-initialization-order.md) 与 [initorder 契约](../../extension/initorder/README.md)。
+
 ## 可观测性
 
 每个 hook 记录 extension id、阶段、错误和耗时，遵守隐私边界。

@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-12-01 00:32:55
+Updated: 2026-12-03 00:13:32
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -213,3 +213,4 @@ Updated: 2026-12-01 00:32:55
 - 209 -> layered-agents-md-instruction-loading
 - 210 -> lifecycle-hook-mount-points
 - 211 -> model-visible-provenance-invariant
+- 212 -> introduce-context-precompaction-budget-ladder

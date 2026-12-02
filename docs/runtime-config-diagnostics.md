@@ -701,6 +701,11 @@ context_assembler:
     backend: file # CA1 支持 file；db 会 fail-fast 返回 unsupported
   guard:
     fail_fast: true # 默认 true
+  pre_compaction:
+    enabled: false # opt-in；启用后先做单条工具结果预算与读时投影
+    tool_result_max_runes: 8000
+    tool_result_head_runes: 800
+    keep_recent_tool_results: 6
   ca2:
     enabled: false
     routing_mode: rules # rules|agentic
@@ -1094,7 +1099,8 @@ ca3 compaction 校验语义：
 9. `context_assembler.ca3.compaction.reranker.governance.mode` 仅允许 `enforce|dry_run`。
 10. `context_assembler.ca3.compaction.reranker.governance.rollout_provider_models[*]` 必须满足 `provider:model` 格式。
 11. `context_assembler.ca3.compaction.evidence.recent_window` 必须 `>= 0`。
-12. 非法配置在启动与热更新阶段均 fail-fast（拒绝生效并回滚旧快照）。
+12. `context_assembler.pre_compaction.enabled=true` 时，`tool_result_max_runes` 必须 `> 0`，`tool_result_head_runes` 必须在 `[0,tool_result_max_runes)`，`keep_recent_tool_results` 必须 `>= 0`。
+13. 非法配置在启动与热更新阶段均 fail-fast（拒绝生效并回滚旧快照）。
 
 ## 使用示例（最小）
 

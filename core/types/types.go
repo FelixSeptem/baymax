@@ -783,6 +783,10 @@ type AssembleStage struct {
 	CompressionRatio                  float64          `json:"compression_ratio,omitempty"`
 	SpillCount                        int              `json:"spill_count,omitempty"`
 	SwapBackCount                     int              `json:"swap_back_count,omitempty"`
+	PreCompactionEnabled              bool             `json:"pre_compaction_enabled,omitempty"`
+	PreCompactionToolResultBudgeted   int              `json:"pre_compaction_tool_result_budgeted,omitempty"`
+	PreCompactionReadTimeProjected    int              `json:"pre_compaction_read_time_projected,omitempty"`
+	PreCompactionSavedRunes           int              `json:"pre_compaction_saved_runes,omitempty"`
 	CompactionMode                    string           `json:"compaction_mode,omitempty"`
 	CompactionFallback                bool             `json:"compaction_fallback,omitempty"`
 	CompactionFallbackReason          string           `json:"compaction_fallback_reason,omitempty"`

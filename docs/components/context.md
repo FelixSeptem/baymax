@@ -28,6 +28,15 @@
 
 bounded compaction 只重写 `ModelRequest.Messages` 的正文，system 与 protected 消息原样保留；`ModelRequest.Input` 与 `ModelRequest.ToolResult` 只参与 token 估算、不被改写。React Plan Notebook 是 `core/runner` 的控制面对象，推理摘要只走事件流，两者都不在压缩输入中。详细核查与重开条件见 [上下文压缩保留边界核查](../compaction-retained-reasoning-audit.md)。
 
+## 压缩前置阶梯
+
+`context_assembler.pre_compaction.enabled=true` 时，在压力分区与 token 估算之前依次执行两个纯函数 shaper：
+
+1. 单条工具结果预算：超过 `tool_result_max_runes` 的非保护 `role=tool` 消息替换为 `[tool_result_ref digest=<sha256-12> chars=<n>]` 加有界前缀。
+2. 读时投影：工具结果数量超过 `keep_recent_tool_results` 时，更早的非保护工具结果替换为 `[tool_result_elided digest=<sha256-12> chars=<n>]`。
+
+两者都不原地修改输入切片、不删除消息、不写 journal/spill/handoff，也不改变终态语义；system 与 protected 消息逐字节保留。占位只保留 digest 与原始长度，正文不由 assembler 保存，宿主如需重建应使用自己的工具结果存储。诊断计数写入 `AssembleStage` 的 `pre_compaction_*` additive 字段。
+
 ## 可观测性
 
 输出 projection evidence，由 recorder 记录原因、预算和 fallback，不写入 Provider 私有字段。

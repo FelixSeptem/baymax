@@ -49,6 +49,7 @@ go run ./examples/01-chat-minimal
 
 `0.x` 阶段允许新增能力型提案，但每项提案必须明确 Why now、风险、回滚、文档影响和验证命令；本项目不把归档数量或 package 数量当作成熟度承诺。OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap.md) 和 [归档索引](openspec/changes/archive/INDEX.md) 为准；能力边界和仍不支持的组合见 [集成能力矩阵](docs/guides/integration.md)，不要从 package 名称或旧的 release snapshot 推断。
 
+- `introduce-eval-repeated-trial-metrics`（归档 216，已归档并稳定）：`eval_trial_metrics.v1` 离线重复试验统计，覆盖 Pass@k、Pass^k、Wilson 区间、McNemar 配对比较与每成功成本；缺失证据保持不可用，不转换为 0。
 - `model-visible-provenance-invariant`（X；已归档 211，已归档并稳定）：宿主 resolver 实现 `ProvenanceResolver` 时，每个进入模型请求的条目必须有可校验 provenance（reference/digest/length），缺失或漂移以稳定分类 fail-closed；记录不保留原文，不构成授权或业务提交。
 - `lifecycle-hook-mount-points`（T；已归档 210，已归档并稳定）：插件包 hook 必须声明 canonical 生命周期挂点（`before_acting`/`after_acting`/`before_reply` 等 6 个 phase），挂点为声明式契约，执行与失败语义仍由宿主与既有 hooks contract 拥有。
 - `layered-agents-md-instruction-loading`（V；已归档 209，已归档并稳定）：opt-in 的「全局 → 父目录由外到内 → 当前目录」分层技能发现，同名技能以更具体的层为准，层数受 `max_layer_depth` 预算约束；默认关闭，既有行为不变。详见 [归档记录](openspec/changes/archive/209-layered-agents-md-instruction-loading/)。

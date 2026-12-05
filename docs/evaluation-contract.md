@@ -25,3 +25,17 @@ fixture 覆盖按版本存放于 `tool/diagnosticsreplay/testdata/candidate_comp
 稳定的拒绝分类包括 `candidate_experiment_malformed`、`candidate_experiment_identity_drift`、`candidate_asset_scope_rejected`、`candidate_isolation_unavailable`、`candidate_evidence_unavailable`、`candidate_selection_drift`、`candidate_scoring_order_drift`、`candidate_cost_ledger_drift`、`candidate_run_conflict`、`candidate_comparison_version_drift` 和 `candidate_network_policy_unsupported`。回放期望不匹配时返回 `candidate_comparison_non_actionable`，或针对结果维度/统计不匹配返回相应的证据/成本分类。
 
 不改变任何运行时配置键、默认值、热更新行为、RuntimeRecorder schema、CLI 或生产集成入口。Example Impact Assessment：无需示例变更（附理由）；现有 agent-mode 运行时路径与预期标记不受影响。回滚会移除候选比较 API、fixture 与门禁接线，同时保留既有 corpus、Badcase 与实验回放行为。
+
+## 重复试验统计（eval_trial_metrics.v1）
+
+`runtime/evalcontract` 另外提供一份纯离线、只读的重复试验统计契约，用于区分“稳定通过”与“偶然通过”。入口是 `BuildTrialMetrics`、`ComparePairedTrials` 与 `WilsonInterval`；它们不执行评估、不调用 provider、不写 RuntimeRecorder，也不激活任何候选资产。
+
+`BuildTrialMetrics` 消费带 `(item_id, trial)` 唯一键的 trial 观测。`outcome` 只允许 `pass`、`fail`、`missing`，`cost_micros` 使用可空整数。对单条目已观测 `n` 次、成功 `c` 次，`Pass@k = 1 - C(n-c,k)/C(n,k)`，`Pass^k = C(c,k)/C(n,k)`；组合数在对数域计算。整体 `Pass@k` / `Pass^k` 是条目宏平均，只有当每个条目都满足 `n >= k` 时才标记 `available`，否则保持 `insufficient-evidence` 且不输出数值。
+
+缺失证据的语义是硬边界：`missing` 结果不计入通过率分母，也不当作失败；观测不足 `k` 次的条目不给 `Pass@k` / `Pass^k`；任一 trial 缺成本时每成功成本不可用，但已记录的总成本与缺失计数仍然可见；成功数为 0 时不输出每成功成本。真实零成本始终保留为 `0`，与缺失成本区分。整体通过率同时给出 Wilson 区间，`z` 缺省 1.96。
+
+`ComparePairedTrials` 按 `(item_id, trial)` 配对 baseline 与候选，报告一致通过与一致失败、`baseline_only`、`candidate_only`、缺失配对、连续性校正卡方与精确双侧二项 p 值。任一配对缺失时整体 `insufficient-evidence`，缺失配对不会被算作一致或差异。`alpha` 缺省 0.05；显著时按方向输出 `baseline_better` 或 `candidate_better`，否则 `no_difference`。
+
+归一化对输入排序并返回 SHA-256 digest；同一观测集合无论输入顺序如何都得到同一结果。稳定错误码包括 `trial_metrics_schema_drift`、`trial_metrics_duplicate_trial`、`trial_metrics_cost_invalid`、`trial_metrics_arithmetic_overflow` 与 `trial_metrics_evidence_missing`。
+
+该契约不新增运行时配置键、默认值、热更新行为、RuntimeRecorder schema、CLI 或生产集成入口；示例运行时路径与预期标记不受影响。回滚会移除 `trial_metrics.go`、其测试与本节文档，不影响既有 corpus、Badcase、experiment、continuity、first-error 与 candidate comparison 行为。验证：`go test ./runtime/evalcontract -count=1`。

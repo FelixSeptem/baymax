@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-12-03 00:39:48
+Updated: 2026-12-05 23:52:08
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -217,3 +217,4 @@ Updated: 2026-12-03 00:39:48
 - 213 -> introduce-tool-surface-progressive-disclosure
 - 214 -> introduce-recoverable-policy-denial-routing
 - 215 -> introduce-extension-initialization-order-contract
+- 216 -> introduce-eval-repeated-trial-metrics

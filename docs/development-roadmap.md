@@ -13,6 +13,7 @@ Baymax 处于 pre-`1.0.0` 阶段，不做 `1.0.0` / prod-ready 承诺。允许�
 ### 已归档
 
 - 已归档：
+  - `introduce-eval-repeated-trial-metrics`（归档 216；重复试验统计：Pass@k、Pass^k、Wilson 区间、McNemar 配对比较与每成功成本）。
   - `introduce-extension-initialization-order-contract`（归档 215；扩展初始化顺序契约）。
   - `introduce-recoverable-policy-denial-routing`（归档 214；opt-in 可恢复策略拒绝）。
   - `introduce-tool-surface-progressive-disclosure`（归档 213；deny 预过滤 + schema 延迟披露）。

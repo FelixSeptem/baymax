@@ -1,6 +1,6 @@
 # Archive Index
 
-Updated: 2026-12-06 00:02:59
+Updated: 2026-12-06 00:31:58
 
 - 001 -> build-go-agent-loop-framework
 - 002 -> upgrade-openai-native-stream-mapping
@@ -219,3 +219,4 @@ Updated: 2026-12-06 00:02:59
 - 215 -> introduce-extension-initialization-order-contract
 - 216 -> introduce-eval-repeated-trial-metrics
 - 217 -> introduce-failure-trajectory-regression-samples
+- 218 -> introduce-tool-aci-contract

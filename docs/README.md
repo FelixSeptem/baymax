@@ -62,6 +62,7 @@
 - [多 agent 标识模型](multi-agent-identifier-model.md)：parent/child/member/task/attempt 的标识和关联规则。
 - [Action capability audit owner map](action-capability-audit-owner-map.md)：action capability 审计的 source ownership 边界。
 - [Evaluation contract](evaluation-contract.md)：离线候选比较的身份、隔离、成本和 replay 边界。
+- [Tool ACI contract](tool-aci-contract.md)：工具描述模板、统一截断协议与参数保真的离线契约边界。
 - [Versioning and compatibility](versioning-and-compatibility.md)：pre-1.x 版本阶段、兼容性和迁移口径。
 - [API 参考覆盖](api-reference-d1.md)：`core/types`、`core/runner`、`runtime/config`、`runtime/diagnostics`、`context/assembler` 和 `skill/loader` 的公开入口。
 

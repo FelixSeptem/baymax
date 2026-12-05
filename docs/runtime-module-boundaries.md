@@ -156,6 +156,10 @@ resolver 实现 `hostprojection.ProvenanceResolver` 时，assembler 与 correlat
   - 只接收宿主已经准入的 bounded provider-neutral tool snapshot，负责 schema canonical facts、pressure、synthetic quality 与有限策略的离线比较。
   - 不调用 `tool/local`、MCP、Provider SDK/tokenizer，不访问网络/文件/时钟/credential，不修改 registry、allowlist、sandbox、Skill、ModelRequest 或运行时配置；raw schema 只允许在内存 canonicalization 阶段出现。
   - Eval corpus/Badcase 只作为 optional advisory；replay 与 Run/Stream parity 只比较有界 normalized facts，不能形成第二 admission、selector、router 或 terminal 状态机。
+- `tool/aci`
+  - 提供 provider-neutral 的工具描述模板、统一截断协议与参数保真诊断，版本 `tool_aci_contract.v1`。
+  - 纯离线只读：不执行工具、不访问网络/文件/时钟/credential，不写 RuntimeRecorder，不修改 registry、allowlist、sandbox、ModelRequest 或运行时配置。
+  - 不替代 `tool/local` 的执行路径与 `tool/surfaceprojection` 的披露投影；截断结果必须携带全量 digest，不能形成第二证据所有者。
 - `observability/event`
   - 事件日志与分发
   - `RuntimeRecorder` 作为诊断唯一写入入口，将事件映射为统一诊断记录

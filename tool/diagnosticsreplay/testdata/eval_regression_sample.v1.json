@@ -1,0 +1,42 @@
+{
+  "version": "eval_regression_sample.v1",
+  "corpus_version": "evaluation_corpus.v1",
+  "trajectories": [
+    {
+      "run_id": "run-a",
+      "step_id": "step-1",
+      "trace_id": "trace-a",
+      "terminal_state": "failed",
+      "failure_class": "tool_error",
+      "corpus_item_id": "task-1",
+      "reproduction": {"uri": "artifact://run-a/repro", "digest": "repro-a"},
+      "observed_digest": "observed-a"
+    },
+    {
+      "run_id": "run-b",
+      "step_id": "step-1",
+      "terminal_state": "failed",
+      "failure_class": "tool_error",
+      "corpus_item_id": "task-1",
+      "reproduction": {"uri": "artifact://run-a/repro", "digest": "repro-a"},
+      "observed_digest": "observed-a"
+    },
+    {
+      "run_id": "run-c",
+      "step_id": "step-1",
+      "terminal_state": "succeeded",
+      "failure_class": "tool_error",
+      "corpus_item_id": "task-2",
+      "reproduction": {"uri": "artifact://run-c/repro", "digest": "repro-c"},
+      "observed_digest": "observed-c"
+    }
+  ],
+  "expected": {
+    "new_count": 1,
+    "duplicate_count": 1,
+    "rejected_count": 1,
+    "new_candidates": 1,
+    "duplicate_reasons": ["duplicate_in_batch"],
+    "rejected_reasons": ["not_failure"]
+  }
+}

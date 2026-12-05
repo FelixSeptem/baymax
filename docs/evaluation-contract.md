@@ -39,3 +39,13 @@ fixture 覆盖按版本存放于 `tool/diagnosticsreplay/testdata/candidate_comp
 归一化对输入排序并返回 SHA-256 digest；同一观测集合无论输入顺序如何都得到同一结果。稳定错误码包括 `trial_metrics_schema_drift`、`trial_metrics_duplicate_trial`、`trial_metrics_cost_invalid`、`trial_metrics_arithmetic_overflow` 与 `trial_metrics_evidence_missing`。
 
 该契约不新增运行时配置键、默认值、热更新行为、RuntimeRecorder schema、CLI 或生产集成入口；示例运行时路径与预期标记不受影响。回滚会移除 `trial_metrics.go`、其测试与本节文档，不影响既有 corpus、Badcase、experiment、continuity、first-error 与 candidate comparison 行为。验证：`go test ./runtime/evalcontract -count=1`。
+
+## 失败轨迹回归样本（eval_regression_sample.v1）
+
+`runtime/evalcontract` 提供一条纯离线、只读的失败轨迹到回归样本候选的管道，入口是 `BuildRegressionSamples`。输入是带引用而非正文的失败轨迹事实：`run_id`、`step_id`、`trace_id`、终态、失败分类、corpus item、reproduction 引用、观测 digest、attempts，以及可选的 first-error 引用与证据引用。成功终态（`succeeded` 等）不生成样本，返回 `rejected` 与 `not_failure`；可接受的失败终态是 `failed`、`aborted`、`timed_out`、`cancelled`/`canceled`、`rejected` 与 `denied`。
+
+样本签名覆盖 corpus item、失败分类、终态、观测 digest、reproduction 引用与 first-error 引用；`ID` 由签名派生为 `rs-<前 12 位 hex>`。命中 `existing_signatures` 或批次内更早出现的签名会标记为 `duplicate`，不生成候选。只有 `new` 样本输出 review-only 的 `badcase_candidate`；本契约不调用 `ClassifyBadcase`、不写入语料或 badcase、不执行重放。输出按签名排序并返回 SHA-256 digest。
+
+`tool/diagnosticsreplay` 的 `eval_regression_sample.v1` fixture 使用 `DisallowUnknownFields` 解析，未知字段（例如原始正文）会被拒绝。稳定分类包括 `regression_sample_schema_drift`、`regression_sample_duplicate_trajectory`、`regression_sample_first_error_drift`、`regression_sample_fixture_schema_drift` 与 `regression_sample_fixture_drift`。
+
+该契约不新增运行时配置键、默认值、热更新行为、RuntimeRecorder schema、CLI 或生产集成入口；示例运行时路径与预期标记不受影响。回滚会移除 `regression_sample.go`、replay fixture、其测试与本节文档，不影响既有 corpus、Badcase、experiment、continuity、first-error、candidate comparison 与 trial metrics 行为。验证：`go test ./runtime/evalcontract ./tool/diagnosticsreplay -run RegressionSample -count=1`。

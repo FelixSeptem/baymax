@@ -49,6 +49,7 @@ go run ./examples/01-chat-minimal
 
 `0.x` 阶段允许新增能力型提案，但每项提案必须明确 Why now、风险、回滚、文档影响和验证命令；本项目不把归档数量或 package 数量当作成熟度承诺。OpenSpec 状态以 `openspec list --json`、[路线图](docs/development-roadmap.md) 和 [归档索引](openspec/changes/archive/INDEX.md) 为准；能力边界和仍不支持的组合见 [集成能力矩阵](docs/guides/integration.md)，不要从 package 名称或旧的 release snapshot 推断。
 
+- `introduce-failure-trajectory-regression-samples`（归档 217，已归档并稳定）：`eval_regression_sample.v1` 从失败轨迹生成稳定签名、去重并输出 review-only badcase 候选；成功终态与缺失证据按稳定分类拒绝。
 - `introduce-eval-repeated-trial-metrics`（归档 216，已归档并稳定）：`eval_trial_metrics.v1` 离线重复试验统计，覆盖 Pass@k、Pass^k、Wilson 区间、McNemar 配对比较与每成功成本；缺失证据保持不可用，不转换为 0。
 - `model-visible-provenance-invariant`（X；已归档 211，已归档并稳定）：宿主 resolver 实现 `ProvenanceResolver` 时，每个进入模型请求的条目必须有可校验 provenance（reference/digest/length），缺失或漂移以稳定分类 fail-closed；记录不保留原文，不构成授权或业务提交。
 - `lifecycle-hook-mount-points`（T；已归档 210，已归档并稳定）：插件包 hook 必须声明 canonical 生命周期挂点（`before_acting`/`after_acting`/`before_reply` 等 6 个 phase），挂点为声明式契约，执行与失败语义仍由宿主与既有 hooks contract 拥有。
